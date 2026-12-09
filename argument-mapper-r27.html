@@ -1092,6 +1092,26 @@
     .logic-semantic-choice input { margin: 0; }
     .logic-semantic-choice label { cursor: pointer; }
     .logic-semantic-note { margin: 1px 0 0 19px; }
+    /* The map's names (r27.249): a chip with its × for each, and a field to add one. */
+    .logic-namelist { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
+    .logic-namelist legend { padding: 0; margin-bottom: 2px; font-weight: 600; }
+    .logic-namelist-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; padding-top: 5px; }
+    .logic-namelist-chips[hidden] { display: none; }
+    .logic-namelist-chip { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid #b5a895; border-radius: 999px; padding: 0 1px 0 8px;
+        line-height: 18px; overflow-wrap: anywhere; }
+    body.bg-light .logic-namelist-chip { border-color: #bbb; }
+    .logic-namelist-remove { background: none; border: none; color: #b5a895; cursor: pointer; font: inherit; font-size: 13px; line-height: 1; padding: 0 5px; border-radius: 999px; }
+    .logic-namelist-remove:hover, .logic-namelist-remove:focus-visible { color: #ffffff; }
+    body.bg-light .logic-namelist-remove { color: var(--label-text); }
+    body.bg-light .logic-namelist-remove:hover, body.bg-light .logic-namelist-remove:focus-visible { color: #222; }
+    .logic-namelist-remove:disabled { cursor: default; opacity: 0.5; }
+    .logic-namelist-add { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; background: #232426; color: #ffffff; border: 1px solid #b5a895;
+        border-radius: 4px; font-size: 12px; padding: 4px 6px; font-family: inherit; outline: none; }
+    .logic-namelist-add:focus { border-color: var(--color-selected); }
+    .logic-namelist-add::placeholder { color: #8a8175; }
+    body.bg-light .logic-namelist-add { background: #fff; color: #222; border-color: #bbb; }
+    body.bg-light .logic-namelist-add::placeholder { color: #999; }
+    .logic-namelist .logic-semantic-note { margin-top: 4px; }
     body.bg-light .logic-ext-label { color: var(--label-text); }
     .logic-group-row { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-top: 1px solid #3d4344; }
     body.bg-light .logic-group-row { border-color: #ddd; }
@@ -2993,7 +3013,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // Build marker so you can verify which version is actually loaded:
     //   in the console, `__argmap.build`  (or just check that
     //   `typeof __argmap.parseSel === 'function'` -- the old build has neither).
-    const APP_BUILD = '2026-12-09 r27.248';
+    const APP_BUILD = '2026-12-09 r27.249';
     // How long a display name stays reserved after its holder's last
     // activity. Sign-out releases it immediately; this only governs holders
     // who vanish (closed incognito windows, crashed browsers, ghosts).
@@ -7110,6 +7130,27 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         render();
         if (!evalOverviewOpen) renderLogicPanel();
     }
+    // The map's names, changed in the Logic panel (r27.249): kept with the
+    // map, as its rules are, and every box read again.
+    const LOGIC_NAMES_NOTE = 'Read as names wherever grammar allows. With “Ravens” listed, “the ravens” and “some ravens” still mean the birds.';
+    function setClaimNames(list) {
+        if (collabReadOnly()) { renderLogicPanel(); return false; }
+        if (!state.logic) state.logic = { base: 'standard', rules: {} };
+        if (list.length) state.logic.names = list; else delete state.logic.names;
+        state._logicVersion = { ts: Date.now(), by: _clientId };
+        render();
+        if (!evalOverviewOpen) renderLogicPanel();
+        return true;
+    }
+    function addClaimName(name) {
+        const spelled = claimCleanName(name), key = claimNameKey(name), have = claimNamesListed();
+        if (!spelled || !key) return false;
+        if (have.some(n => claimNameKey(n) === key)) { renderLogicPanel(); return true; }
+        return setClaimNames(have.concat([spelled]));
+    }
+    function removeClaimName(name) {
+        return setClaimNames(claimNamesListed().filter(n => n !== name));
+    }
     function buildLogicPanel(body) {
         const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
         const basis = el('div', 'logic-basis'), head = el('div', 'logic-basis-head');
@@ -7142,6 +7183,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             sset.appendChild(el('div', 'logic-basis-note logic-semantic-note', note));
         });
         body.appendChild(sset);
+        // The map's names (r27.249; the user, of the mockup: "Build it as
+        // shown", each name in quotation marks where it is mentioned): a
+        // chip with its × for each, a field to add one, and what they do.
+        const nset = el('fieldset', 'logic-namelist');
+        nset.appendChild(el('legend', null, 'Names'));
+        const chips = el('div', 'logic-namelist-chips');
+        chips.dataset.names = '';
+        nset.appendChild(chips);
+        const add = el('input', 'logic-namelist-add');
+        add.type = 'text'; add.placeholder = 'Add a name'; add.dataset.namesAdd = ''; add.spellcheck = false; add.autocomplete = 'off'; add.maxLength = 60;
+        add.setAttribute('aria-label', 'Add a name to this map’s names');
+        add.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.isComposing) return;
+            e.preventDefault();
+            if (addClaimName(add.value)) add.value = '';
+        });
+        nset.appendChild(add);
+        nset.appendChild(el('div', 'logic-basis-note logic-semantic-note', LOGIC_NAMES_NOTE));
+        body.appendChild(nset);
         body.appendChild(basis);
         body.appendChild(el('div', 'logic-ext-label', 'Extensions'));
         DEDUCTIVE_EXTENSIONS.forEach(g => {
@@ -7256,6 +7316,29 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         });
         const names = body.querySelector('[data-setting="syllogism-names"]');
         if (names) { names.checked = claimSyllogismNamesOn(); names.disabled = ro; }
+        // The map's names, a chip each (r27.249).
+        const chips = body.querySelector('[data-names]');
+        if (chips) {
+            const list = claimNamesListed(), sig = (ro ? 'r' : 'w') + list.join('\u0001');
+            if (chips.dataset.sig !== sig) {
+                chips.dataset.sig = sig;
+                chips.textContent = '';
+                list.forEach(name => {
+                    const chip = document.createElement('span'), x = document.createElement('button');
+                    chip.className = 'logic-namelist-chip';
+                    chip.appendChild(document.createTextNode(name));
+                    x.type = 'button'; x.className = 'logic-namelist-remove'; x.textContent = '×'; x.disabled = ro;
+                    x.title = 'Remove “' + name + '” from this map’s names';
+                    x.setAttribute('aria-label', x.title);
+                    x.addEventListener('click', () => removeClaimName(name));
+                    chip.appendChild(x);
+                    chips.appendChild(chip);
+                });
+            }
+            chips.hidden = !list.length;
+            const add = body.querySelector('[data-names-add]');
+            if (add) add.disabled = ro;
+        }
         // Modal logic: an axiom the chosen ones imply, ticked and grayed.
         const mbox = body.querySelector('[data-modal="meta"]');
         if (mbox) {
@@ -9687,7 +9770,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const CLAIM_MARKS = /\uE000/g;
     const claimUnmarked = text => String(text == null ? '' : text).replace(CLAIM_MARKS, '');
     // Marked words as they were written.
-    const claimShowWords = text => String(text == null ? '' : text).replace(/\uE000(.)/g, (m, ch) => ch.toUpperCase());
+    // A listed name as the list spells it (r27.249): "fish", "No Doubt".
+    const claimShowWords = text => claimShowNames(String(text == null ? '' : text)).replace(/\uE000(.)/g, (m, ch) => ch.toUpperCase());
     const claimClauseStart = text => String(text == null ? '' : text).trim().replace(/^\uE000+/, '');
     const CLAIM_LOGIC_WORDS = new Set((
         'if then and or not nor but yet so either neither both unless only all every each any no none some certain ' +
@@ -9701,7 +9785,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         'besides still nonetheless nevertheless most many few several almost nearly majority lot lots plenty numerous hardly number ' +
         'always never usually often sometimes rarely seldom generally typically normally in on else how why these here let'
     ).split(' '));
-    function markClaimSpelling(text) {
+    function markClaimSpelling(text, names) {
         let marked = '', sentenceStart = true;
         for (const ch of text) {
             const lower = ch.toLowerCase();
@@ -9729,7 +9813,162 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             const w = claimWord(tok.replace(/[’‘]/g, "'")).replace(/^'+|'+$/g, '');
             return CLAIM_LOGIC_WORDS.has(w) || CLAIM_LOGIC_WORDS.has(w.replace(/'(?:s|d|ll|re|ve|m)$/, ''));
         };
+        if (names) marked = claimMarkListedNames(marked);
         return marked.split(/ +/).map(tok => logic(tok) ? tok.replace(/\uE000/g, '') : tok).join(' ');
+    }
+    // The map's names (r27.249; the user, of the names list: "a"): words and
+    // phrases the map says are names -- lowercase ones too ("someone could be
+    // called "ravens", or "fish"") -- read as names in every box but a
+    // first-order one: "Ravens ate worms" is about one named Ravens, "fish is
+    // a man" about one named fish. Not after a word that makes it a kind --
+    // "the ravens", "some ravens", "two fish", "black ravens", "Bob's fish" --
+    // unless the name begins with one ("The Ravens", "No Doubt"). A name of
+    // more words than one, or a word the check reads for its logic ("Will"),
+    // is one word as read ("no-doubt", "will-"), so that nothing in it is
+    // read for its logic; it is shown as the list spells it.
+    const CLAIM_NAME_KIND_WORDS = /^(?:the|a|an|this|these|those|my|your|his|her|its|our|their|whose|which|what|some|every|each|all|no|any|most|many|much|more|fewer|less|few|several|both|either|neither|another|other|such|certain|enough|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|hundred|thousand|million|\d+)$/;
+    let claimNamesSeen = null, claimNamesSig = '', claimNamesCompiled = [];
+    // A name as the list keeps it: no quotation marks or brackets, one space
+    // between words, no full stop at the end, at most 60 letters.
+    function claimCleanName(name) {
+        const s = String(name == null ? '' : name).replace(/[\s\u00a0]+/g, ' ').trim().replace(/^["“”'‘’]+|["“”'‘’]+$/g, '')
+            .replace(/[,;:!?()\[\]{}"“”]/g, ' ').replace(/ +/g, ' ').trim().replace(/\.$/, '').trim();
+        return s && /[A-Za-z\u00c0-\u024f]/.test(s) && s.length <= 60 ? s : '';
+    }
+    // The words a name is matched by: lowercase, no full stop after one.
+    function claimNameKey(name) {
+        return claimCleanName(name).toLowerCase().replace(/[’‘]/g, "'").split(' ').map(w => w.replace(/\.+$/, '')).filter(Boolean).join(' ');
+    }
+    function claimNamesListed() {
+        const list = typeof state !== 'undefined' && state && state.logic && Array.isArray(state.logic.names) ? state.logic.names : [];
+        return list.filter(n => typeof n === 'string' && !!claimCleanName(n));
+    }
+    function claimCompileNames(list) {
+        const seen = new Set(), out = [];
+        const esc = t => t.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
+        (Array.isArray(list) ? list : []).forEach(name => {
+            if (typeof name !== 'string') return;
+            const spelled = claimCleanName(name), key = claimNameKey(name);
+            if (!spelled || !key || seen.has(key)) return;
+            seen.add(key);
+            const words = key.split(' '), logic = words.length === 1 && CLAIM_LOGIC_WORDS.has(words[0]), joined = words.length > 1 || logic;
+            const token = CLAIM_CAPITAL + (words.length > 1 ? words.join('-' + CLAIM_CAPITAL + CLAIM_CAPITAL) : words[0] + (logic ? '-' : ''));
+            const pattern = words.map(w => [...w].map(ch => /[a-z]/.test(ch) ? '\uE000?' + ch : ch === "'" ? "['’]" : esc(ch)).join('')).join(' +');
+            const caps = spelled.replace(/[’‘]/g, "'").split(' ').map(w => /^[A-Z\u00c0-\u00de]/.test(w));
+            out.push({ spelled, key, words, token, kindFirst: CLAIM_NAME_KIND_WORDS.test(words[0]), strict: words.some(w => CLAIM_LOGIC_WORDS.has(w)), caps,
+                find: new RegExp("(?<![a-z0-9\uE000'’-])" + pattern + '(?![a-z0-9\uE000-])', 'g'),
+                show: new RegExp("(?<![a-z0-9\uE000'’-])" + (joined ? '\uE000?' : '\uE000') + esc(token.slice(1)) + '(?![a-z0-9\uE000-])', 'g') });
+        });
+        // The longest first: "The Ravens" before "Ravens".
+        return out.sort((a, b) => b.words.length - a.words.length || b.key.length - a.key.length);
+    }
+    // Whatever was read with the names as they were is read again.
+    function claimNamesForget() {
+        const caches = () => [claimNormalCache, claimPronounReadingsCache, claimTermCache, claimNounAnalysisCache, claimEllipsisCache, claimLabelListCache,
+            claimInferenceCache, claimAsksCache, claimReadNotesCache, logicalTheoremCache, deductiveCache];
+        try { caches().forEach(c => c.clear()); claimRulesCache = null; } catch (e) { /* not made yet: nothing read */ }
+    }
+    // The names in force, compiled once a list.
+    function claimNamesCurrent() {
+        const list = typeof state !== 'undefined' && state && state.logic && Array.isArray(state.logic.names) ? state.logic.names : null;
+        if (list === claimNamesSeen) return claimNamesCompiled;
+        claimNamesSeen = list;
+        claimNamesCompiled = claimCompileNames(list);
+        const sig = claimNamesCompiled.map(n => n.spelled).join('\u0001');
+        if (sig !== claimNamesSig) { claimNamesSig = sig; claimNamesForget(); }
+        return claimNamesCompiled;
+    }
+    // Whether a word before a name makes it a kind: "the", "some", "two",
+    // "black", "Bob's" -- not "named", "called", "it's".
+    function claimNameMadeKind(word) {
+        const w = claimWord(String(word || '').replace(/[’‘]/g, "'"));
+        if (!w || /^(?:named|called)$/.test(w)) return false;
+        return CLAIM_NAME_KIND_WORDS.test(w) || (/'s$|s'$/.test(w) && !CLAIM_S_CONTRACTING.test(w.replace(/'s$/, ''))) || claimKnownAdjective(w);
+    }
+    // Marked text, its logic words still marked, with each listed name
+    // marked as one: "ravens ate worms" -> "\uE000ravens ate worms"; "no \uE000doubt
+    // played" -> "\uE000no-\uE000\uE000doubt played". A name with a word the check reads
+    // for its logic in it is a name only where it is written with the list's
+    // capitals -- "Bob met Will", not "Bob will leave"; "No Doubt played", not
+    // "there is no doubt" -- its first word either way at a sentence's start,
+    // or if it is "the" ("Bob met the Ravens").
+    // Not while a phrase is read alone (claimNamesAside): it was read in its
+    // sentence, where a word before it may have made it a kind.
+    let claimNamesOff = false;
+    function claimNamesAside(f) {
+        const saved = claimNamesOff;
+        claimNamesOff = true;
+        try { return f(); } finally { claimNamesOff = saved; }
+    }
+    function claimMarkListedNames(marked) {
+        const names = claimNamesOff ? [] : claimNamesCurrent();
+        if (!names.length || !marked) return marked;
+        return names.reduce((text, n) => text.replace(n.find, (m, at, whole) => {
+            const before = whole.slice(0, at);
+            if (n.strict) {
+                const parts = m.split(/ +/), start = /(?:^|[.!?:;(])[\s"'“”‘’(\[]*$/.test(before);
+                if (parts.some((w, i) => n.caps[i] && w.charAt(0) !== CLAIM_CAPITAL && !(i === 0 && (start || (n.words[0] === 'the' && n.words.length > 1))))) return m;
+                // At a sentence's start, where its capital shows nothing, such
+                // a name of one word is one only where grammar lets a name stand.
+                if (start && n.words.length === 1 && !claimNameCanOpen(n.words[0], whole.slice(at + m.length))) return m;
+            }
+            if (!n.kindFirst) {
+                const prev = before.split(' ').filter(Boolean).pop();
+                if (prev && !/[.;:!?,(]$/.test(prev) && claimNameMadeKind(prev)) return m;
+            }
+            return n.token;
+        }), marked);
+    }
+    // Whether a word the check reads for its logic can be a name opening a
+    // sentence: its subject, with a verb, "and", a word like "never", or a
+    // stop after it -- "Will is tall", "Will met Ann", "Will and Ann left",
+    // "Will never lies", "Will's dog barked" -- not with a name, "I", "the"
+    // or a noun after it: "Will Bob leave?", "May I go?", "If it rains". A
+    // word like "the", "all" or "no" only before a verb such as "is": "The
+    // fly buzzed" and "All men are mortal" are about no one so named.
+    function claimNameCanOpen(word, rest) {
+        const r = String(rest || '').replace(/^\s+/, '');
+        if (!r || /^[,.;:!?()\[\]'’"”—–]/.test(r)) return true;
+        const y = claimSynWord(r.split(/\s+/)[0]);
+        if (!y.w) return true;
+        if (y.name || y.poss || y.det || y.quant || y.pro || y.num || y.prep) return false;
+        if (y.aux || /^(?:and|or|nor|but)$/.test(y.w)) return true;
+        return !CLAIM_NAME_KIND_WORDS.test(word) && !!(y.adv || y.knownVerb);
+    }
+    // Whether a phrase's last words are a listed name, read as one there.
+    function claimListedNameEnds(words) {
+        const names = claimNamesCurrent();
+        if (!names.length) return false;
+        const ws = words.map(w => String(w).toLowerCase().replace(/[’‘]/g, "'").replace(/\.+$/, ''));
+        return names.some(n => {
+            const k = ws.length - n.words.length;
+            if (k < 0 || ws.slice(k).join(' ') !== n.key) return false;
+            return n.kindFirst || k === 0 || !claimNameMadeKind(ws[k - 1]);
+        });
+    }
+    // Whether a claim's subject is a listed name, whose verb may be in either
+    // number: "Ravens fly", "Ravens flies" -- a team, said either way.
+    function claimListedSubject(f) {
+        const names = claimNamesCurrent();
+        if (!names.length || !f || !f.subjectText) return false;
+        const s = String(f.subjectText).trim();
+        return names.some(n => s === n.token || claimClauseStart(s) === n.token.slice(1));
+    }
+    function claimNumberlessVerb(w) {
+        const l = claimWord(w);
+        if (CLAIM_VERB_PAIRS[l]) return claimSingularVerb(l) ? CLAIM_VERB_PAIRS[l] : l;
+        return /[a-z]s$/.test(l) ? baseClaimVerb(l) : w;
+    }
+    // Whether a sentence opens with a name the list spells in lowercase
+    // ("fish is mortal"): its first letter stays as the list has it.
+    function claimOpensWithLowerName(text) {
+        const t = String(text || '').toLowerCase().replace(/[’‘]/g, "'");
+        return claimNamesCurrent().some(n => /^[a-z]/.test(n.spelled) && t.startsWith(n.key) && !/^[a-z0-9'-]/.test(t.slice(n.key.length)));
+    }
+    function claimShowNames(text) {
+        const names = claimNamesCurrent();
+        if (!names.length || !text) return text;
+        return names.reduce((t, n) => t.replace(n.show, () => n.spelled), text);
     }
     // Contractions are the words they stand for: "isn't" is "is not", "it's"
     // is "it is" (or "it has", before "been" or a verb with its object), "I'd"
@@ -11347,7 +11586,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             ' read as "' + found.name + '", the one name this claim gives';
     }
     function normalizeClaimText(text) {
-        const raw = String(text == null ? '' : text), key = (claimStepDenials ? '\u0002' : '') + raw;
+        claimNamesCurrent();
+        const raw = String(text == null ? '' : text), key = (claimStepDenials ? '\u0002' : '') + (claimNamesOff ? '\u0005' : '') + raw;
         let hit = claimNormalCache.get(key);
         if (hit === undefined) {
             hit = normalizeClaimTextUncached(raw);
@@ -11417,7 +11657,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                     const again = /^(?:The|My|Your|His|Her|Our|Their|This|That) /.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
                     return x + ' ' + (said ? said.trim() : 'is ' + np.trim()) + ', and ' + again + ' ' + rest.trim();
                 });
-        return expandClaimContractions(claimDropShorthands(markClaimSpelling(claimResolvePronouns(plain))).replace(/[’‘]/g, "'"))
+        return expandClaimContractions(claimDropShorthands(markClaimSpelling(claimResolvePronouns(plain), true)).replace(/[’‘]/g, "'"))
             // "Alice and Bob each ate the pizza": said of each -- "both Alice
             // and Bob ate the pizza". Not the "each" of "each other".
             // A list of three or more takes no "both": "Bob, Al and Cy each
@@ -11552,7 +11792,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         return hit;
     }
     function normalizeClaimTermUncached(term) {
-        let t = normalizeClaimText(term).replace(/^(?:a|an|the)\s+/, '').trim();
+        let t = claimNamesAside(() => normalizeClaimText(term)).replace(/^(?:a|an|the)\s+/, '').trim();
         for (const [plural,singular] of Object.entries(CLAIM_VENDOR_MORPHOLOGY.compoundPlurals)) {
             if (t === plural || t.endsWith(' ' + plural)) return t.slice(0,-plural.length) + singular;
         }
@@ -14552,8 +14792,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 if (lead == null) return null;
                 return { at: from, end: head.end, to: capital(from, (lead ? [lead] : []).concat(words).join(' ')) };
             };
+            // A name: one the map lists, whatever its number; or a bare word
+            // with a verb in the singular, lowercase or not -- "ravens is a
+            // man" is about one named ravens, as "Ravens is a man" is (r27.249;
+            // the user: "someone could be called "ravens", or "fish"").
+            if (claimListedNameEnds((det ? [det] : []).concat(np.slice(0, headAt + 1)).map(t => t.l))) continue;
             if (headPlural && verbSingular) {
                 if (det && SINGULAR_DETS.test(det.l)) continue;                             // "That ravens are black is ..."
+                if (!det && headAt === 0 && !(coordinate && i > 1 && !/^[,;:]$/.test(toks[i - 2].w))) continue;
                 const pieces = [{ at: verb.at, end: verb.end, to: same(verb.w, verbAt === -2 ? claimBaseVerb(verb.l) : CLAIM_VERB_PAIRS[verb.l]) }];
                 // "... is a physical effect": the complement too, in the plural.
                 const art = verbAt >= 0 ? toks[verbAt + 1] : null;
@@ -21834,6 +22080,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 // "loves every raven", "loves a raven" is "loves some raven".
                 const denied = /\b(?:not|never|no)\b|n't\b/.test(past), words = claimTokens(past);
                 const kept = words.filter((w, i) => i === 0 || !(denied ? /^(?:a|an|any)$/ : /^(?:a|an)$/).test(claimWord(w)));
+                // A listed name's verb in either number: "Ravens fly", "Ravens
+                // flies" (r27.249).
+                if (kept.length && claimListedSubject(f)) kept[0] = claimNumberlessVerb(kept[0]);
                 const vp = CLAIM_COPULAS.has(claimWord(kept[0])) ? [kept[0]].concat(claimTokens(claimCanonicalComplement(kept.slice(1).join(' '), denied))).join(' ')
                     : claimCanonicalObjects(kept, denied).join(' ');
                 // A reflexive, or the subject named again, is one mark (r27.88).
@@ -24160,7 +24409,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         // A setting of more than two values by its value: Semantic mode's
         // "always" (r27.201).
         return (claimBasisOnly ? 'B' : '') + Object.keys(set).sort().map(k => k + (typeof set[k] === 'string' ? '=' + set[k] : set[k] ? '+' : '-')).join(',') + '|' + [...claimOptionalInferences].sort().join(',') +
-            (claimModalOverride ? '|M' + [...claimModalOverride.axioms].sort().join('') : '');
+            (claimModalOverride ? '|M' + [...claimModalOverride.axioms].sort().join('') : '') +
+            (claimNamesCurrent().length ? '|N' + claimNamesSig : '');
     }
     // The rules in force, in order, the rule under a quantifier last.
     let claimRulesCache = null;
@@ -25674,7 +25924,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 if (said) {
                     // Names with the capitals the premises give them (r27.99):
                     // "Phosphorus is identical to Hesperus".
-                    const w = said.charAt(0).toUpperCase() + said.slice(1) + period, named = claimRecase(w, plain.join(' '));
+                    const w = (claimOpensWithLowerName(said) ? said : said.charAt(0).toUpperCase() + said.slice(1)) + period, named = claimRecase(w, plain.join(' '));
                     if (named !== w) wordings.push(named);
                     wordings.push(w);
                 }
@@ -38432,7 +38682,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
 
     document.addEventListener('keydown', e => {
-        const isTyping = document.activeElement && ((document.activeElement.tagName.toLowerCase() === 'textarea' && !document.activeElement.readOnly) || boxEditor.isOpen(document.activeElement) || document.activeElement.id === 'search-input' || document.activeElement.id === 'replace-input' || document.activeElement.id === 'string-editor' || document.activeElement.id === 'map-name' || document.activeElement.id === 'zoom-display' || document.activeElement.id === 'zoom-slider' || document.activeElement.id === 'eval-search-input' || (document.activeElement.closest && (document.activeElement.closest('#eval-user-menu') || document.activeElement.closest('#collab-modal'))));
+        const isTyping = document.activeElement && ((document.activeElement.tagName.toLowerCase() === 'textarea' && !document.activeElement.readOnly) || boxEditor.isOpen(document.activeElement) || document.activeElement.id === 'search-input' || document.activeElement.id === 'replace-input' || document.activeElement.id === 'string-editor' || document.activeElement.id === 'map-name' || document.activeElement.id === 'zoom-display' || document.activeElement.id === 'zoom-slider' || document.activeElement.id === 'eval-search-input' || (document.activeElement.closest && (document.activeElement.closest('#eval-user-menu') || document.activeElement.closest('#collab-modal') || document.activeElement.closest('.logic-namelist'))));
 
         if (e.altKey && !e.ctrlKey && !e.metaKey) {
             // Resolve which logical letter this chord means. The typed

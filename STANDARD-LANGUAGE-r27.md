@@ -4,6 +4,29 @@ The current package uses classical inference rules plus the map's rules for obje
 
 ## September 2026 audit
 
+### December 9: the map's names (r27.249)
+
+The user:
+* Of names: "(a), but I don't want instances of names, however improbable (like "Ravens"), not getting asked about"; "(a), but only if the user doesn't have to fight the app to get it to recognize that name "Ravens""; "names can be lowercase as well ... "All men are mortal", "fish is a man", so, "fish is mortal""; of how far an answer reaches: "(a) to reduce the tedium of (b)", the whole map.
+* Of the mockup: "Build it as shown", each name in quotation marks where it is mentioned.
+
+Changes:
+* A list of names in the Logic panel, after Semantic mode, kept with the map as its other settings are: a chip with its × for each name, a field to add one (Enter), and a note: "Read as names wherever grammar allows. With “Ravens” listed, “the ravens” and “some ravens” still mean the birds." A viewer of a shared map sees the list, disabled; between collaborators the newer list wins; undoing an edit never takes a name away.
+* A listed name is read as a name in every box but a first-order one, lowercase or not. With "Ravens" listed, "Ravens ate worms" is about one named Ravens; with "fish" listed, "All men are mortal" and "fish is a man" give "fish is mortal". Not after a word that makes it a kind: "the ravens", "some ravens", "two fish", "black ravens", "Bob's fish". A name that begins with such a word is read whole: "The Ravens", "No Doubt".
+* A listed name with a word the check reads for its logic in it counts only where it has the list's capitals. With "Will" listed, "Bob met Will" is the name and "Bob will leave" the verb; with "No Doubt", "No Doubt played" is the band and "there is no doubt" is read as before. In a name of several words, a first "the" counts either way: "Bob met the Who".
+* At a sentence's start, where a capital shows nothing, such a name of one word counts only where grammar lets a name stand: "Will is tall", "Will and Ann left" and "Will never lies" are about Will, while "Will Bob leave?" and "May I go?" are not. A word like "the", "all" or "no" counts only before a verb such as "is", so a listed "The" leaves "The fly buzzed" and "Bob met the dog" as they were.
+* A name of several words is read as one word ("New York", "No Doubt"), so that no word in it is read for its logic. It is shown as the list spells it, and a derived box that opens with a name the list spells in lowercase keeps it so: "fish is mortal."
+* A listed name's verb may be in either number: "Ravens fly" and "Ravens flies" say one thing of a team, so "Ravens fly, and dogs bark" gives "Ravens flies" by conjunction elimination. With no names listed, "Bob flies" and "Bob fly" still differ.
+* "ravens is a man", a bare word with a verb in the singular, is one named ravens, lowercase or not, as "Ravens is a man" already was: no grammar slip (it had been "? grammar"). "The ravens is black" is still a slip.
+
+Tests:
+* New in syntax-r27-test.js, which has 337 checks: with no names, "Will" after a verb is the word "will", "Ravens fly" is about ravens, and "ravens is a man" is no slip; with names, what is marked as a name and what is not ("the ravens", "some ravens", "black ravens", "Bob's fish", "two fish", "there is no doubt", "Bob will leave", "the who"), a box read before the list changed read again; "Bob met Will", "Ravens flies" and "fish is mortal" following; "every raven", "a raven" and "some ravens" still kinds, "ravens" alone a name, whichever is read first; a first-order box unchanged; names shown and derived as the list spells them; the names part of the rules a step is checked under; at a sentence's start, "Will is tall" and "Will and Ann left" about Will, "Will Bob leave?", "May I go?", "The fly buzzed" and "All men are mortal" not; the names gone, each box read as before.
+* New in logic-r27-basis-test.js, which has 230 checks: the Names list after Semantic mode, its field and note; a name added with Enter, a chip with its ×, the map checked again; one listed already, one in quotation marks, or punctuation alone adding nothing new; its look; a letter typed in the field typed, not a shortcut; a viewer's list disabled; a name taken away; the newer list winning between collaborators.
+* Take-one-out: each of the 15 changes is caught by syntax-r27-test.js or logic-r27-basis-test.js.
+* No sentence in the corpus reads differently (0 of 3426), with Semantic mode set to "Never ask" or to "Ask where a step turns on it".
+* Not run here: the student corpus, the fallacy corpus, the soundness sweep and the highlighter audit (dev-tools/ is not in this checkout).
+* All 92 suites pass, and so does the public build's smoke test.
+
 ### December 9: a "? ambiguous" tag with no question names its word (r27.248)
 
 The user:

@@ -1538,6 +1538,48 @@ try {
             ev('return claimKey(parseClaim("Poe  is black")) === claimKey(parseClaim("Poe is black"));'),
             'a typo -- extra spaces, a space before a comma or none after one, "the the", ",," -- is "\u2717 typo?" with its fix; quotations, an ellipsis, numbers, "e.g.", "had had" and formulas are left alone; the box is read as fixed, and the step waits for the fix', J([typo, twice]));
     }
+    console.log('\n-- r27.249: the map\'s names, in the Logic panel --');
+    {
+        // The user, of the mockup: "Build it as shown", each name in quotation marks where it is mentioned.
+        const panel = ev(`state.logic = { base: 'standard', rules: {} }; claimRulesCache = null; deductiveCache.clear();
+            state.trees = [{ id: 'M', type: 'contention', texts: ['Ravens flies.'], collapsed: [], x: 0, y: 0, children: [{ id: 'A', type: 'support', texts: ['Ravens fly, and dogs bark.'], collapsed: [], children: [] }] }];
+            ensureCollabFields(state); deductiveLive = true; render(); if (!evalOverviewOpen) toggleEvalOverview(); renderLogicPanel();
+            var b = document.getElementById('eval-logic-body'), set = b.querySelector('fieldset.logic-namelist');
+            var tag = function () { var t = document.querySelector('.derivation-tag[data-step="A"]'); return t && t.textContent.trim(); };
+            var add = b.querySelector('[data-names-add]'), chips = b.querySelector('[data-names]');
+            var chipText = function () { return [].map.call(chips.querySelectorAll('.logic-namelist-chip'), function (c) { return c.firstChild.textContent + '|' + c.querySelector('button').getAttribute('aria-label'); }); };
+            var type = function (v) { add.value = v; add.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return add.value; };
+            var out = { after: set.previousElementSibling && set.previousElementSibling.className, legend: set.querySelector('legend').textContent, placeholder: add.placeholder,
+                note: set.querySelector('.logic-basis-note').textContent, hidden: chips.hidden, tag: tag() };
+            out.added = [type('Ravens'), type('  ravens '), type('“fish”'), type('  ,, ')];
+            out.chips = chipText(); out.names = state.logic.names; out.stamped = !!state._logicVersion; out.tagListed = tag();
+            out.undo = historySnapshot().indexOf('fish') < 0;
+            var cs = function (el, p) { return getComputedStyle(el)[p]; }, chip = chips.querySelector('.logic-namelist-chip');
+            out.look = [cs(set, 'borderTopStyle'), cs(chip, 'display'), cs(add, 'width'), cs(add, 'display')];
+            var light = document.body.classList.contains('bg-light'); add.focus();
+            add.dispatchEvent(new KeyboardEvent('keydown', { key: 't', code: 'KeyT', bubbles: true }));
+            out.typed = document.body.classList.contains('bg-light') === light; add.blur();
+            _collab = { role: 'viewer' }; renderLogicPanel(); out.viewer = [add.disabled, [].every.call(chips.querySelectorAll('button'), function (x) { return x.disabled; })]; _collab = null; renderLogicPanel();
+            chips.querySelector('.logic-namelist-chip button').click(); out.removed = state.logic.names; out.tagRemoved = tag();
+            chips.querySelector('.logic-namelist-chip button').click(); out.none = !('names' in state.logic) && chips.hidden;
+            if (evalOverviewOpen) toggleEvalOverview(); return out;`);
+        ok(panel.after === 'logic-semantic' && panel.legend === 'Names' && panel.placeholder === 'Add a name' &&
+            panel.note === 'Read as names wherever grammar allows. With “Ravens” listed, “the ravens” and “some ravens” still mean the birds.' && panel.hidden,
+            'the Names list, after Semantic mode: empty, a field to add a name, and what a name does', J(panel));
+        ok(J(panel.added) === J(['', '', '', '  ,, ']) && J(panel.chips) === J(['Ravens|Remove “Ravens” from this map’s names', 'fish|Remove “fish” from this map’s names']) &&
+            J(panel.names) === J(['Ravens', 'fish']) && panel.stamped && panel.tag === '✗ spelled differently' && panel.tagListed === '✓ conjunction elimination' && panel.undo,
+            'a name added with Enter: a chip with its ×, kept with the map\'s settings (no edit undoes it), and the map checked again -- "Ravens fly" gives "Ravens flies"; one listed already, one in quotation marks, or punctuation alone adds nothing new', J(panel));
+        ok(J(panel.look) === J(['none', 'inline-flex', '100%', 'block']) && panel.typed,
+            'a chip a pill of its own, the field the panel\'s width; a letter typed in it is typed, not a shortcut ("t" had switched the theme)', J([panel.look, panel.typed]));
+        ok(J(panel.viewer) === J([true, true]) && J(panel.removed) === J(['fish']) && panel.tagRemoved === '✗ spelled differently' && panel.none,
+            'a viewer cannot change them; × takes a name away, and the step is checked again; the last gone, the map keeps none', J(panel));
+        const merged = ev(`var t = [{ id: 'M', type: 'contention', texts: ['x'], collapsed: [], children: [] }];
+            var a = { name: 'm', trees: t, logic: { base: 'standard', rules: {}, names: ['Ravens'] }, _logicVersion: { ts: 100, by: 'a' } };
+            var b = { name: 'm', trees: t, logic: { base: 'standard', rules: {}, names: ['fish'] }, _logicVersion: { ts: 200, by: 'b' } };
+            return [mergeStates(a, b, {}).logic.names, mergeStates(b, a, {}).logic.names];`);
+        ok(J(merged) === J([['fish'], ['fish']]), 'between collaborators, the newer list wins, either way round', J(merged));
+        defaults();
+    }
     ok(errors.length === 0, 'no JSDOM script errors', errors.join('; '));
 } finally {
     console.log('\n' + passed + ' passed, ' + failed + ' failed');

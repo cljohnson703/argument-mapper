@@ -2441,6 +2441,53 @@ console.log('\n-- r27.248: a "? ambiguous" tag with no question names its word -
     ok(J(asks) === J(['? ambiguous', '?ambiguous']), 'a tag whose click opens a question is as before: "? ambiguous"', J(asks));
 }
 
+console.log('\n-- r27.249: the map\'s names --');
+{
+    // The user, of names: "I don't want instances of names, however
+    // improbable (like "Ravens"), not getting asked about"; "only if the user
+    // doesn't have to fight the app to get it to recognize that name";
+    // "names can be lowercase as well ... "fish is a man", so, "fish is
+    // mortal""; of the mockup: "Build it as shown".
+    const names = list => ev(`state.logic = { base: 'standard', rules: { semantic: false }${list ? ', names: ' + J(list) : ''} }; claimRulesCache = null; deductiveCache.clear(); return 1;`);
+    const marked = t => ev(`return normalizeClaimText(${J(t)}).replace(/\\uE000/g, '^');`);
+    const tag = (ps, c) => ev(`deductiveCache.clear(); var st = collectDeductiveSteps([{ id: 'M', type: 'contention', texts: [${J(c)}], collapsed: [], children: [{ id: 'A', type: 'support', texts: ${J(ps)}, collapsed: [], children: [] }] }])[0]; return deductiveStepTagText(st);`);
+    const fol = () => ev(`return ['∀x(Man(x) → Mortal(x))', 'Man(fish)'].map(function (t) { return claimKey(parseClaim(t)); });`);
+    const will = [['Everything that met Will is happy.', 'Bob met Will.'], 'Bob is happy.'], team = [['Ravens fly, and dogs bark.'], 'Ravens flies.'];
+    names(null);
+    const before = { will: tag(...will), team: tag(...team), fol: fol(), slip: ev(`return claimAgreementSlips('ravens is a man.').length + '/' + claimAgreementSlips('The ravens is black.').length;`),
+        lower: tag(['All men are mortal.', 'ravens is a man.'], 'ravens is mortal.'), sig: ev(`return claimRulesSignature();`) };
+    ok(before.will === '? not recognized' && before.team === '✗ spelled differently' && before.slip === '0/1' && before.lower === '✓ universal modus ponens',
+        'with no names listed: "Will" after a verb is the word "will", and "Ravens fly" is about ravens; "ravens is a man", a bare word with a verb in the singular, is one named ravens, as "Ravens is a man" is -- no grammar slip (it had been "? grammar"); "the ravens is black" is one', J(before));
+    names(['Ravens', 'fish', 'No Doubt', 'Will', 'The Who', 'raven']);
+    // "Bob met Will." first: read before with no names, it is read again.
+    const read = ['Bob met Will.', 'Ravens ate worms.', 'The ravens fly.', 'Some ravens ate worms.', 'Black ravens fly.', "Bob's fish swam.", 'Bob ate two fish.', 'fish is a man.', 'A man named fish swam.',
+        'No Doubt played.', 'There is no doubt.', 'Bob will leave.', 'Bob met the Who.', 'Bob met the who.'].map(marked);
+    ok(J(read) === J(['bob met ^will-', '^ravens ate worms', 'the ravens fly', 'some ravens ate worms', 'black ravens fly', "bob's fish swam", 'bob ate two fish', '^fish is a man', 'a man named ^fish swam',
+        '^no-^^doubt played', 'there is no doubt', 'bob will leave', 'bob met ^the-^^who', 'bob met the who']),
+        'a listed name is read as a name, lowercase or not -- not after a word that makes it a kind ("the", "some", "two", an adjective, "Bob\'s"); one with a word read for its logic in it only with the list\'s capitals ("No Doubt", not "no doubt"; "Will", not "will"); a name of more words than one is one word as read', J(read));
+    // "ravens" read alone as a box is the name; read as the kind in "some
+    // ravens", it is the birds, whichever is read first.
+    const some = ev(`var alone = normalizeClaimText('ravens'); return alone === CLAIM_CAPITAL + 'ravens' && claimKey(parseClaim('Some ravens ate worms.')).indexOf(CLAIM_CAPITAL) < 0;`);
+    const after = { some, sig: ev(`return claimRulesSignature();`), will: tag(...will), team: tag(...team), fol: fol(), fish: tag(['All men are mortal.', 'fish is a man.'], 'fish is mortal.'),
+        raven: tag(['Every raven is black.', 'Poe is a raven.'], 'Poe is black.'),
+        derived: ev(`var d = deriveConclusion(['All men are mortal.', 'fish is a man.']); return d && d.text;`),
+        shown: ev(`return claimShowWords(normalizeClaimText('Bob met no doubt, No Doubt and fish.'));`) };
+    ok(after.will === '✓ universal modus ponens' && after.team === '✓ conjunction elimination' && J(after.fol) === J(before.fol) && after.fish === '✓ universal modus ponens' &&
+        after.raven === '✓ universal modus ponens' && after.some && after.derived === 'fish is mortal.' && after.shown === 'bob met no doubt, No Doubt and fish',
+        'listed: "Bob met Will" gives its step; "Ravens fly" and "Ravens flies" say one thing of a team; "fish is a man" gives "fish is mortal", derived as the list spells it; "every raven", "a raven" and "some ravens" are still kinds; a first-order box is unchanged; a listed name is shown as the list spells it', J(after));
+    ok(after.sig !== before.sig && after.sig.indexOf('Ravens') >= 0,
+        'the names are part of the rules a step is checked under: what was worked out under other names, a step\'s colors among it, is worked out again', J([before.sig, after.sig]));
+    // At a sentence's start, where a capital shows nothing.
+    names(['Will', 'May', 'The', 'All', 'If']);
+    const opens = ['Will is tall.', 'Will and Ann left.', 'Will never lies.', "Will's dog barked.", 'Will (the tall one) left.', 'May is warm.', 'All is well.',
+        'Will Bob leave?', 'May I go?', 'Will the dog bark?', 'If it rains, Ann stays.', 'The ravens fly.', 'The fly buzzed.', 'All men are mortal.', 'Bob met the dog.'].map(marked);
+    ok(J(opens) === J(['^will- is tall', '^will- and ^ann left', '^will- never lies', "^will-'s dog barked", '^will- (the tall one) left', '^may- is warm', '^all- is well',
+        'will ^bob leave', 'may i go', 'will the dog bark', 'if it rains, ^ann stays', 'the ravens fly', 'the fly buzzed', 'all men are mortal', 'bob met the dog']),
+        'at a sentence\'s start, a listed word the check reads for its logic is a name only where grammar lets a name stand: "Will is tall", "Will and Ann left", not "Will Bob leave?" or "May I go?"; "the", "all" or "no" only before a verb such as "is"; a listed "The" is no name in "Bob met the dog"', J(opens));
+    names(null);
+    ok(tag(...will) === '? not recognized' && tag(...team) === '✗ spelled differently', 'the names gone, each box is read as before', '');
+}
+
 ok(!errors.length, 'no JSDOM script errors', errors.slice(0, 3).join(' | '));
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
