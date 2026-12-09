@@ -236,14 +236,12 @@ console.log('\n-- 7. a fallacy, named (r27.98) --');
         { id: 'A', type: 'support', texts: ['If it rains, then the ground is wet.', 'The ground is wet.'], collapsed: [], children: [] } ] }];
         deductiveCache.clear(); ensureCollabFields(state); render(); if (!deductiveLive) toggleDeductiveLive();
         var t = document.querySelector('.derivation-tag[data-step="A"]'), title = t && t.title; toggleDeductiveLive(); return title;`);
-    ok(/^“If it rains, then the ground is wet” and “The ground is wet” do not give “It rains”: that is the fallacy of affirming the consequent\./.test(tip || '') &&
-        !/limit of the check/.test(tip || ''), 'on the map the tag\'s tip gives the fallacy, not "the limit of the check, not a verdict"', tip);
+    ok(tip === 'Click for every step.', 'on the map the tag names the fallacy, and its tip says nothing more (r27.247; it had said why the premises do not give the box)', tip);
     const row = ev(`state.trees = [{ id: 'M', type: 'contention', texts: ['It rains.'], collapsed: [], x: 0, y: 0, children: [
         { id: 'A', type: 'support', texts: ['If it rains, then the ground is wet.', 'The ground is wet.'], collapsed: [], children: [] } ] }];
         deductiveCache.clear(); ensureCollabFields(state); render(); openDeductiveCheck();
         var r = document.querySelector('#logic-modal-body .logic-step[data-step="A"]'), title = r && r.title; closeDeductiveCheck(); return title;`);
-    ok(/that is the fallacy of affirming the consequent\.$/.test(row || '') && !/invalidity has not been established/.test(row || ''),
-        'so in the list of every step', row);
+    ok(row === '', 'so in the list of every step: no sentence (r27.247)', row);
     ok(!step(['If it rains, then the ground is wet.', 'It rains.'], 'The ground is wet.').why && !/fallacy/.test(step(['Mary believes that God exists.'], 'God exists.').why),
         'no name where the step is valid, or where its form is none of these');
     ok(ev(`return document.getElementById('help-panel') ? document.getElementById('help-panel').textContent : document.body.innerHTML;`)
@@ -320,8 +318,7 @@ console.log('\n-- 10. a fallacy\'s tag, and the verdict (r27.100) --');
         return { status: v.status, why: claimVerdictWhy(vf, v), tag: deductiveStepTagText(steps[0]), warrant: warrantStepExplanation(steps[0], vf) };`);
     ok(quoted.tag === '✗ undistributed middle' && quoted.status === 'established' &&
         quoted.why === 'Warranted, given the map’s premises: the argument from “All men are mortal.” and “Socrates is mortal.” is invalid (undistributed middle). Nothing that stands is against it.' &&
-        quoted.warrant === 'This step is about the quoted argument that concludes “Socrates is a man”. “All men are mortal” and “Socrates is mortal” do not give “Socrates is a man”: ' +
-            'that is the fallacy of undistributed middle. An invalid argument can’t answer the challenge.',
+        quoted.warrant === 'This step is about the quoted argument that concludes “Socrates is a man”. An invalid argument can’t answer the challenge.',
         '"We cannot conclude that ... from ...": the argument it names is invalid, so the claim is warranted', J(quoted));
     const elsewhere = ev(`state.trees = [{ id: 'M', type: 'contention', texts: ["We cannot conclude that Socrates is a man from 'All men are mortal' and 'Socrates is mortal'."], collapsed: [], x: 0, y: 0, children: [] },
         { id: 'T', type: 'contention', texts: ['Socrates is a man.'], collapsed: [], x: 0, y: 0, children: [{ id: 'S', type: 'support', texts: ['All men are mortal.', 'Socrates is mortal.'], collapsed: [], children: [] }] }];

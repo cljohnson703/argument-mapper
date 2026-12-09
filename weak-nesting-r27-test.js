@@ -115,7 +115,8 @@ try {
     assert.equal(result.counterexamples.affirming.q,true);
     for(const name of ['modusPonens','quantified','tooLarge']) assert.equal(result.counterexamples[name],null,name);
     assert.equal(result.invalidUI.text,'✗ invalid');
-    assert.match(result.invalidUI.title,/every premise is true and the conclusion false/);
+    // The tag says the verdict; its tip, no counterexample (r27.247).
+    assert.equal(result.invalidUI.title,'Click for every step.');
     assert.equal(result.invalidUI.svg,true);
     for(const c of result.chains) assert.equal(c.actual,c.expected,JSON.stringify(c));
     assert.deepEqual(errors,[]);

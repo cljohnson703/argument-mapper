@@ -657,14 +657,14 @@ console.log('\n-- 18. (r27.144) a switch switched on from its step --');
         r.roBtn = !!document.querySelector('#logic-modal-body .logic-switch-on');
         closeDeductiveCheck(); _collab = null; setDeductiveRule(['conversion'], true); state.trees = []; render();
         return r;`);
-    ok(r.tag === '? not recognized' && /\. Click to switch on conversion\.$/.test(r.title), 'a step a switched-off rule would certify: its tag\'s tip says a click switches it on', J(r));
-    ok(r.kind === 'switch' && r.text === 'With conversion switched on in the Logic panel (Replacement rules), the premises would give \u201cNo cats are dogs\u201d.' &&
-        r.btn === 'Switch on conversion for this map' && r.all === 'Every step\u2026' && r.kept,
-        'clicking the tag opens the check\'s words, a button, and "Every step\u2026"; the tags drawn again, it stays', J(r));
-    ok(r.closed && r.on && r.after === '\u2713 conversion', 'the button switches conversion on for this map, and the step is certified', J(r));
-    ok(r.listBtn === 'Switch on' && r.listTitle === 'Switch on conversion for this map' && r.listOn && r.listRule === '\u2713conversion' && r.listOpen && r.css,
-        'in the list of steps, the same button after the words; the list stays open, the row certified', J(r));
-    ok(/ Click for every step\.$/.test(r.roTitle) && !r.roPop && r.roList && !r.roBtn, 'on a map opened with a view-only link, no button: the tag opens the list', J(r));
+    // No switch offered from a step (r27.247; the user, of the sentences and
+    // suggestions a step showed: "I think we should remove it" -- it had
+    // been since r27.144): the tag's tip says what a click does, and the
+    // click opens the list of steps, with no button there either.
+    ok(r.tag === '? not recognized' && r.title === 'Click for every step.', 'a step a switched-off rule would certify: its tag offers no switch (r27.247)', J(r));
+    ok(!r.kind && r.closed && !r.on && r.after === '? not recognized', 'clicking the tag opens no switch: the rule stays off, the step not certified', J(r));
+    ok(!r.listBtn && !r.listOn && r.listOpen, 'in the list of steps, no "Switch on" button', J(r));
+    ok(r.roTitle === 'Click for every step.' && !r.roPop && r.roList && !r.roBtn, 'on a map opened with a view-only link, the same: the tag opens the list', J(r));
     const sws = ev(`var one = function (ps, c) { var trees = [{ id: 'M', type: 'contention', texts: [c], collapsed: [], children: [{ id: 'S', type: 'support', texts: ps, collapsed: [], children: [] }] }];
             return claimStepSwitch(collectDeductiveSteps(trees)[0]); };
         setDeductiveRule(['opposites'], false);
@@ -793,8 +793,8 @@ console.log('\n-- 22. (r27.148) "Switch on" in Review mode; the switch as the pa
         r.on = claimRuleOn('conversion');
         closeDeductiveCheck(); reviewMode = false; setDeductiveRule(['conversion'], true); state.trees = []; render();
         return r;`);
-    ok(/\. Click to switch on conversion\.$/.test(r.title) && r.kind === 'switch' && r.btn === 'Switch on conversion for this map' && r.list && r.on,
-        'in Review mode, where the Logic panel\'s switches work, the button is there too: from the tag and in the list (it had been hidden)', J(r));
+    ok(r.title === 'Click for every step.' && !r.kind && !r.list && !r.on,
+        'in Review mode too, no switch from the tag or in the list (r27.247; it had been there since r27.148)', J(r));
     const names = ev(`var one = function (ps, c) { var trees = [{ id: 'M', type: 'contention', texts: [c], collapsed: [], children: [{ id: 'S', type: 'support', texts: ps, collapsed: [], children: [] }] }];
             var sw = claimStepSwitch(collectDeductiveSteps(trees)[0]); return sw && sw.name; };
         var out = [];

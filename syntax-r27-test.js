@@ -1194,13 +1194,13 @@ console.log('\n-- r27.201: three settings; a step in one; a denied part in its o
     const MP = [['If Poe can fly, then Poe is a bird.', 'Poe can fly.'], 'Poe is a bird.'], BAKERY = [['Mary runs and Bob owns the bakery.'], 'Bob owns the bakery.'];
     // A map switched on before (semantic: true) is checked anew after
     // "always": its steps are kept by the setting's value.
-    // A map that says nothing is "never" since r27.207 ("turns" before).
+    // A map that says nothing is "turns" since r27.247 ("never" from r27.207).
     const always = run("{ semantic: 'always' }", ...MP), on = run('{ semantic: true }', ...MP), turns = run('{ semantic: true }', ...MP), never = run('{ semantic: false }', ...MP),
         bakery = run("{ semantic: 'always' }", ...BAKERY), bakeryTurns = run('{ semantic: true }', ...BAKERY);
-    ok(J(settings) === J(['always', 'never', 'turns', 'never']) && always.rule === null && /^“If Poe can fly, then Poe is a bird\.”: did you mean /.test(always.why) &&
+    ok(J(settings) === J(['always', 'turns', 'turns', 'never']) && always.rule === null && /^“If Poe can fly, then Poe is a bird\.”: did you mean /.test(always.why) &&
         on.rule === 'modus ponens' && turns.rule === 'modus ponens' && never.rule === 'modus ponens' && bakery.rule === null &&
         bakery.why === 'Did you mean “Mary runs, and Bob owns, the bakery” or “Mary runs, and Bob owns the bakery”?' && bakeryTurns.rule === 'conjunction elimination',
-        'three settings: "always ask", every question held for its answer ("Mary runs, and Bob owns, the bakery"); "ask where a step turns on it", as a map switched on had it; "never ask", the default since r27.207 -- each step checked anew when the setting changes', J([settings, always, on, turns, never, bakery, bakeryTurns]));
+        'three settings: "always ask", every question held for its answer ("Mary runs, and Bob owns, the bakery"); "ask where a step turns on it", the default again since r27.247; "never ask" -- each step checked anew when the setting changes', J([settings, always, on, turns, never, bakery, bakeryTurns]));
     const two = run('{ semantic: true }', ['It is not the case that it rains and it snows.'], 'It does not rain or it does not snow.');
     ok(two.rule === null && two.why === 'Did you mean “It is not the case that both it rains and it snows” or “It does not rain, and it snows”?',
         'a step stands where every reading gives it in one step: on "it does not rain, and it snows" it takes two, so it asks (r27.200 had let it stand)', J(two));
@@ -1397,8 +1397,8 @@ console.log('\n-- r27.206: a comma between independent clauses in the app\'s own
         ensureCollabFields(state); selectedIds = []; render(); deductiveChecked.add('A'); refreshDerivationTags();
         var tag = document.querySelector('.derivation-tag[data-step="A"]'); deductiveChecked.clear(); refreshDerivationTags();
         return tag ? tag.title : null;`);
-    ok(/has a typo: two spaces after “and” — “Bob left, and Mary cried\.”\. Read as “Bob left, and Mary cried\.”, the step follows by conjunction elimination/.test(typo || ''),
-        'so a typo\'s fix: "Bob left, and Mary cried"', J(typo));
+    ok(typo === 'Click to fix the box.',
+        'so a typo: the tag\'s tip says a click fixes the box; the fixed box and what it gives are not said (r27.247)', J(typo));
     const yet = [step(['Bob left yet Mary stayed.'], 'Mary stayed.'), step(['Zombies are conceivable yet physicalism is true.'], 'Physicalism is true.'),
         step(['Bob is tall yet kind.'], 'Bob is kind.')];
     const time = ev(`return ['Bob may yet win.', 'Bob has not yet left.', 'Bob is yet to leave.'].map(function (t) { var f = parseClaim(t); return f ? f.kind : null; });`);
@@ -1425,10 +1425,10 @@ console.log('\n-- r27.207: "Never ask" is the default --');
         switchSemanticSetting('always'); out.always = [state.logic.rules.semantic, claimSemanticSetting()];
         switchSemanticSetting('never'); out.never = ['semantic' in state.logic.rules, claimSemanticSetting()];
         state.logic = keep; claimRulesCache = null; deductiveCache.clear(); return out;`);
-    ok(r.none === 'never' && r.empty === 'never' && r.she.rule === 'conjunction elimination' && r.can.rule === null &&
+    ok(r.none === 'turns' && r.empty === 'turns' && r.she.rule === 'conjunction elimination' && r.can.rule === null && /^Did you mean “Poe is able to fly”, /.test(r.can.why) &&
         r.on.rule === null && /^Did you mean “Poe is able to fly”, /.test(r.on.why) &&
-        J(r.turns) === J([true, 'turns']) && J(r.always) === J(['always', 'always']) && J(r.never) === J([false, 'never']),
-        'a map that says nothing reads each box as written and asks nothing: "Bob left and then she cried", so "Bob cried", with "she" read as Bob, and "Poe can fly" gives no "able"; switched to "Ask where a step turns on it", the map says so, and "Poe can fly" asks; "Never ask" says nothing', J(r));
+        J(r.turns) === J([null, 'turns']) && J(r.always) === J(['always', 'always']) && J(r.never) === J([true, 'never']),
+        'a map that says nothing asks where a step turns on it (r27.247; it had read each box as written since r27.207): "Bob left and then she cried" still gives "Bob cried", "she" the one name it can be, and "Poe can fly" asks which "can"; "Ask where a step turns on it" says nothing in the map, "Always ask" and "Never ask" say so', J(r));
 }
 
 console.log('\n-- r27.208: every reading of "can\'t conclude", the most obvious first --');
@@ -1580,7 +1580,7 @@ console.log('\n-- r27.215: what "possibly" covers, asked before which kind; "and
         var trees = [{ id: 'M', type: 'contention', texts: [${J(c)}], collapsed: [], children: [{ id: 'S', type: 'support', texts: ${J(ps)}, collapsed: [], children: [] }] }];
         var st = collectDeductiveSteps(trees)[0], out = { rule: st && st.rule ? st.rule.name : null, why: st && st.why ? st.why.text || '' : '' };
         state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear(); return out;`);
-    const s = [step(['Possibly Bob left and Mary cried.'], 'Mary cried.'), step(['Possibly Bob left and Mary cried.'], 'Mary cried.', {}),
+    const s = [step(['Possibly Bob left and Mary cried.'], 'Mary cried.'), step(['Possibly Bob left and Mary cried.'], 'Mary cried.', { semantic: false }),
         step(['Mary cried, and possibly Bob left.'], 'Mary cried.'),
         step(['Mary cried, and possibly Bob left.', 'If it is metaphysically possible that Bob left, then Ann wept.'], 'Ann wept.'),
         step(['Mary cried, and it is metaphysically possible that Bob left.'], 'It is metaphysically possible that Bob left.')];
@@ -1636,8 +1636,8 @@ console.log('\n-- r27.217: the quotation marks of what is shown, consistent --')
         var tag = document.querySelector('.derivation-tag[data-step="S"]'), title = tag ? tag.title : '';
         state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear();
         return title;`);
-    ok(/\u201che\u201d is read as \u201cBob\u201d/.test(shown) && !/"/.test(shown),
-        'a step\'s tag shows its reasons with curly quotes ("he" had shown straight)', shown);
+    ok(shown === 'Valid by conjunction elimination: “A and B” gives A, and gives B. Click for every step.' && !/"/.test(shown),
+        'a step\'s tag says its rule in curly quotes, and no longer how its boxes were read (r27.247)', shown);
     // The Logic panel's descriptions: each rule's, each group's, each axiom's.
     const panel = ev(`toggleEvalOverview(); renderLogicPanel();
         var ts = [].slice.call(document.querySelectorAll('#eval-logic-body [title]')).map(function (e) { return e.title; });
@@ -1673,9 +1673,8 @@ console.log('\n-- r27.217: the quotation marks of what is shown, consistent --')
         openDeductiveCheck('S'); row = document.querySelector('#logic-modal-body .logic-step[data-step="S"]'); r.rule = row ? row.querySelector('.logic-rule').textContent : ''; closeDeductiveCheck();
         state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear();
         return r;`);
-    const would = 'With Word meaning: contraries and contradictories switched on in the Logic panel, the premises would give “Mary is not happy” by contraries “unhappy” and “happy”.';
-    ok(named.said === would && named.why.indexOf(would) === 0 && named.tag === '✓ contraries “unhappy” and “happy”' && named.rule === '✓contraries “unhappy” and “happy”',
-        'a rule named with its words names them in double quotes, on its tag, in the list of every step, and where a step says it would follow by it (single quotes, until r27.217)', J(named));
+    ok(named.said === '' && named.why === '' && named.tag === '✓ contraries “unhappy” and “happy”' && named.rule === '✓contraries “unhappy” and “happy”',
+        'a rule named with its words names them in double quotes, on its tag and in the list of every step; a switched-off rule is not named from a step (r27.247; it had been, since r27.144)', J(named));
     // A step about a quoted argument, in the list of every step.
     const quoted = ev(`state.logic = { base: 'standard', rules: { semantic: false } }; claimRulesCache = null; deductiveCache.clear();
         state.trees = [{ id: 'M', type: 'contention', texts: ["We cannot conclude that Mary is not happy from 'Mary is unhappy'."], collapsed: [], x: 0, y: 0,
@@ -1723,8 +1722,8 @@ console.log('\n-- r27.218: the app\'s own quotations double where they are made 
         ensureCollabFields(state); render(); deriveParentFor('G');
         showHintToast = realHint; state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear();
         return window.__hints.slice(-1)[0] || '';`);
-    ok(toast === 'Without the typo, these premises would give “The ground is wet.” by modus ponens, but “If it rains , then the ground is wet.” has one: a space before “,”.',
-        'Derive\'s toast quotes the premise with a typo in double quotes, as written', toast);
+    ok(toast === 'These premises don’t derive anything obvious: no one rule takes all of them to a conclusion.',
+        'with a typo in a premise, Derive says only that nothing follows as written (r27.247; it had said what would, without the typo)', toast);
     const typed = ev(`return [
         claimTypeQuotes('‘the students’ books’ are heavy'),
         claimTypeQuotes('‘the students’ books’, and ‘the dog’.'),
@@ -2384,6 +2383,42 @@ console.log('\n-- r27.246: "Ravens", a name by its capital or by its verb --');
     const ce = step(['Ravens flies, and dogs bark.'], 'Ravens flies.', false), none = step(['Ravens fly, and dogs bark.'], 'Ravens flies.', false);
     ok(ce[0] === 'conjunction elimination' && none[0] === null,
         '"so Ravens flies": conjunction elimination from "Ravens flies, and dogs bark" (it had failed), and no step from "Ravens fly, and dogs bark"', J([ce, none]));
+}
+
+console.log('\n-- r27.247: a step\'s tag says the verdict, a valid step\'s rule in a line --');
+{
+    // The user, of the sentences a step showed: "I think we should remove it" -- "a":
+    // keep the tags, the questions, and a valid step's rule in a line, shortened where it runs long.
+    const tip = (ps, c) => ev(`state.logic = { base: 'standard', rules: {} }; claimRulesCache = null;
+        state.trees = [{ id: 'M', type: 'contention', texts: [${J(c)}], collapsed: [], x: 0, y: 0, children: [{ id: 'A', type: 'support', texts: ${J(ps)}, collapsed: [], children: [] } ] }];
+        deductiveCache.clear(); ensureCollabFields(state); deductiveLive = true; render();
+        var tag = document.querySelector('.derivation-tag[data-step="A"]'), out = tag ? tag.title : null;
+        state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear(); return out;`);
+    const tips = [[['Bob is tall.'], 'Bob is not short.'], [['Bob lacks a car.'], 'Bob does not have a car.'], [['Bob is taller than Al.'], 'Al is shorter than Bob.'],
+        [['Bob ran quickly.'], 'Bob ran.'], [['Bob wrote the book.'], 'The book was written by Bob.']].map(([p, c]) => tip(p, c));
+    ok(J(tips) === J(['Valid by contraries “tall” and “short”: nothing is both. Click for every step.',
+        'Valid by contradictories “lack” and “have”: each is the denial of the other. Click for every step.',
+        'Valid by converses “taller than” and “shorter than”: converses (“Bob is taller than Al”, “Al is shorter than Bob”). Click for every step.',
+        'Valid by dropping a modifier: “Bob ran quickly” gives “Bob ran”. Click for every step.',
+        'Valid by active and passive: “Bob wrote the book” is “the book was written by Bob”, anywhere in a claim. Click for every step.']),
+        'a valid step\'s rule in a line: contraries and contradictories say what the pair is (they had listed 75 pairs); a long gloss stops at its first ";", "--" or whole phrase', J(tips));
+    const failed = [tip(['Ravens eat worms and fish.'], 'Ravens fish.'), tip(['If it rains, then the ground is wet.', 'The ground is wet.'], 'It rains.'), tip(['Dogs are good company.'], 'We should adopt a dog.')];
+    ok(J(failed) === J(['Click to choose a reading.', 'Click for every step.', 'Click for every step.']),
+        'a step that does not follow: its tag\'s tip says only what a click does -- a question, where a reading would decide the step (the default Semantic mode, "Ask where a step turns on it")', J(failed));
+    const challenge = ev(`state.logic = { base: 'standard', rules: { semantic: false } }; claimRulesCache = null; deductiveCache.clear();
+        state.trees = [{ id: 'M', type: 'contention', texts: ['Bob is rich.'], collapsed: [], x: 0, y: 0, children: [{ id: 'W', type: 'weak-objection', texts: ['Bob owes a fortune.'], collapsed: [], children: [] }] }];
+        ensureCollabFields(state); var steps = collectDeductiveSteps(state.trees), vf = claimMapVerdict(state.trees, steps), out = claimVerdictWhy(vf, vf('M', 0));
+        state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear(); return out;`);
+    ok(challenge === 'Unwarranted: a challenge is unsettled — the weak objection from “Bob owes a fortune.” isn’t settled. Nothing on the map supports it.',
+        'the evaluation says a challenge is not settled, without the reason (it had said "no rule confirms it, and it hasn’t been shown invalid")', challenge);
+    const derived = ev(`window.__hints = []; var realHint = showHintToast; showHintToast = function (t) { window.__hints.push(t); return true; };
+        state.logic = { base: 'standard', rules: { semantic: false } }; claimRulesCache = null; deductiveCache.clear();
+        state.trees = [{ id: 'G', type: 'support', texts: ['Mary washes and dries the dishes.'], collapsed: [], x: 100, y: 100, freePosition: true, children: [] }];
+        ensureCollabFields(state); render(); deriveParentFor('G');
+        showHintToast = realHint; state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear();
+        return window.__hints.slice(-1)[0] || '';`);
+    ok(/^“Mary washes and dries the dishes\.” can be read more than one way: .*dries.* alone\.$/.test(derived) && !/Write it/.test(derived),
+        'Derive names a box that can be read more than one way, and tells nothing to do (it had said "Write it so that it says one of them, then derive")', derived);
 }
 
 ok(!errors.length, 'no JSDOM script errors', errors.slice(0, 3).join(' | '));

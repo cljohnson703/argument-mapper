@@ -337,9 +337,8 @@ const J = JSON.stringify;
     // first (r27.213).
     T(W, `state.logic = { base: 'standard', rules: { semantic: true } }; deductiveCache.clear(); return 1;`);
     const beat = asked('Bob can swim, and Mary can too.', 'Bob is weak.');
-    ok(beat.tag === '? ambiguous' && !beat.chooser && beat.list &&
-        beat.title.indexOf('“Bob can swim, and Mary can too.” is ambiguous: “can” may say what Bob is able to do, what Bob is allowed to do, or what is possible for Bob (physically, metaphysically or logically).') >= 0,
-        'a question one of whose readings does not read back is not asked -- "Bob can swim, and Mary can too" -- the box is said to be ambiguous, and the tag opens the list (its quotes curly, r27.217)', J(beat));
+    ok(beat.tag === '? ambiguous' && !beat.chooser && beat.list && beat.title === 'Click for every step.',
+        'a question one of whose readings does not read back is not asked -- "Bob can swim, and Mary can too" -- the tag says "? ambiguous", and opens the list; its tip says nothing more (r27.247)', J(beat));
     // r27.173: the weather's reading, its two conditions grouped, is offered:
     // "it is cold if the street is wet and the sky is grey" had asked what the
     // "if" takes in, and the box had been said to be ambiguous. Grouped by
@@ -350,9 +349,8 @@ const J = JSON.stringify;
             'It is cold if both the street is wet and the sky is grey.']),
         'the weather\'s reading written with its conditions grouped by "both ... and": the street, the sky, or the weather, each offered (r27.173, r27.193)', J(weather));
     const pianist = asked('Poe is a good pianist.', 'Poe is good.');
-    ok(pianist.tag === '? ambiguous' && !pianist.chooser && !/A pianist that is good/.test(pianist.title) &&
-        /“Poe is a good pianist\.” is ambiguous: a good pianist is a pianist, but need not be good, only good for a pianist\./.test(pianist.title),
-        'a lone reading that is no sentence ("A pianist that is good") is not offered: the box is said to be ambiguous', J(pianist));
+    ok(pianist.tag === '? ambiguous' && !pianist.chooser && pianist.title === 'Click for every step.',
+        'a lone reading that is no sentence ("A pianist that is good") is not offered: the tag says "? ambiguous", its tip nothing more (r27.247)', J(pianist));
     const longer = asked('Ravens fly and crows sing.', 'Some raven flies.'), crows = asked('Ravens fly and crows sing.', 'Some crow sings.');
     // r27.185: "crows" asks too -- "Ravens fly and crows generally sing", its
     // reading in general, now reads back as two claims ("generally" had been

@@ -4,6 +4,30 @@ The current package uses classical inference rules plus the map's rules for obje
 
 ## September 2026 audit
 
+### December 9: a step's tag says the verdict, and no more (r27.247)
+
+The user:
+* Of the sentences a step showed: "I'm wondering whether these step messages are worth keeping. We have the coloring to help identify mistakes, and the suggestions can either accidentally mislead in edge cases or do the work for students. I think we should remove it." Then "a": cut every sentence; keep the tags, the "Did you mean …?" questions and a valid step's rule in a line.
+* Of the default Semantic mode, with the sentences cut: "a", "Ask where a step turns on it", so that a question flags a box read another way.
+* Of the tools lost in a move: "b", kept in the repository (release-tools/).
+
+Changes:
+* A step's tag says the verdict: "✓ modus ponens", "✗ affirming the consequent", "? not recognized". Its tip says only a valid step's rule in a line ("Valid by modus ponens: “if A, then B” and A give B.") and what a click does. The sentences a failed step had shown are gone: what the premises would give worded the same way, spelled the same way or in another order; what box to add; why a fallacy fails; what a word was read as; "These premises do not derive the box they support by any rule this check knows…". So too the list of every step, which had shown them under each step.
+* A rule's gloss is cut to a line where it ran long: up to its first ";" or "--", or its first whole phrase. Contraries and contradictories say what the pair is, not the list of 75 pairs: "Valid by contraries “tall” and “short”: nothing is both."
+* No switch is offered to make a step follow: the tag no longer opens "Switch on … for this map", and the list of steps has no "Switch on" button. The Logic panel's switches are as before.
+* An ambiguous step's tag still opens its "Did you mean …?" question.
+* Deriving a parent (Shift+K on a premise group with nothing above it) no longer says what the premises would give without an extra space, a typo or another spelling: as written, nothing follows. A box that can be read more than one way is still named, without "Write it so that it says one of them".
+* In the evaluation, a step that is not settled is said to be so, without the reason; a quoted argument that is invalid "can’t answer the challenge", without its counterexample.
+* Semantic mode is "Ask where a step turns on it" by default, as it was before r27.207. "Never ask" is kept with the map when chosen.
+
+Tests:
+* Changed to the tags and tips as they now are: anaphora-r27-test.js (a valid step's tip, without how its boxes were read), hints-r27-test.js (a fallacy's tip and row; a quoted argument's challenge), logic-r27-deductive-test.js, logic-r27-english-test.js (a question in the chooser, not the tip; no sentence under a step; Derive's toasts), modal-r27-test.js (the default Semantic mode), reading-r27-chooser-test.js, rules-r27-ordinary-test.js (no switch from a step), syntax-r27-test.js and weak-nesting-r27-test.js (no counterexample in the tip).
+* New in syntax-r27-test.js, which has 328 checks: a valid step's rule in a line, contraries and contradictories, a long gloss cut; a failed step's tip; an unsettled challenge in the evaluation; Derive and a box read more than one way.
+* Take-one-out: each of the 12 changes is caught by syntax-r27-test.js, hints-r27-test.js or logic-r27-english-test.js.
+* No sentence in the corpus reads differently (0 of 3426), with Semantic mode set to "Never ask" or to "Ask where a step turns on it". The corpus is new: the English sentences of the repository's own suites (release-tools/corpus.json), the old one having been lost.
+* Not run here: the student corpus, the fallacy corpus, the soundness sweep and the highlighter audit (dev-tools/ is not in this checkout).
+* All 92 suites pass, and so does the public build's smoke test.
+
 ### November 22: "Ravens", a name by its capital or by its verb (r27.246)
 
 The user:

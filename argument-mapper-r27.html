@@ -2993,7 +2993,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // Build marker so you can verify which version is actually loaded:
     //   in the console, `__argmap.build`  (or just check that
     //   `typeof __argmap.parseSel === 'function'` -- the old build has neither).
-    const APP_BUILD = '2026-11-22 r27.246';
+    const APP_BUILD = '2026-12-09 r27.247';
     // How long a display name stays reserved after its holder's last
     // activity. Sign-out releases it immediately; this only governs holders
     // who vanish (closed incognito windows, crashed browsers, ghosts).
@@ -7101,7 +7101,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (collabReadOnly()) { renderLogicPanel(); return; }
         if (!state.logic) state.logic = { base: 'standard', rules: {} };
         if (!state.logic.rules) state.logic.rules = {};
-        if (value === 'always' || value === 'turns') state.logic.rules.semantic = value === 'always' ? 'always' : true;
+        // "Never ask" kept as false, the default being "turns" (r27.247).
+        if (value === 'always') state.logic.rules.semantic = 'always';
+        else if (value === 'never') state.logic.rules.semantic = false;
         else delete state.logic.rules.semantic;
         claimRulesCache = null;
         state._logicVersion = { ts: Date.now(), by: _clientId };
@@ -15854,8 +15856,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // making it the default: "Since logic students will be using it, they'll
     // be better with it off"; it had been "turns"). A map's rules say
     // "always", true or false, or nothing.
+    // "Turns" the default again since r27.247 (the user, the steps' sentences
+    // cut: "a" -- a question flags a box read another way); "never" is kept
+    // as false.
     function claimSemanticSetting() {
-        const set = claimRuleSettings(), v = set && Object.prototype.hasOwnProperty.call(set, 'semantic') ? set.semantic : false;
+        const set = claimRuleSettings(), v = set && Object.prototype.hasOwnProperty.call(set, 'semantic') ? set.semantic : true;
         return v === 'always' ? 'always' : v ? 'turns' : 'never';
     }
     function claimSemanticMode() { return claimSemanticSetting() !== 'never'; }
@@ -28096,8 +28101,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const unsettled = st => {
             if(st.circular)return 'the '+kindName(st)+' depends on its own conclusion';
             if(st.missingPremises)return 'the '+kindName(st)+' has missing premises';
-            if (!st.rule) return 'the ' + kindName(st) + ' from ' + list(st.premiseTexts) + ' isn’t settled: ' +
-                (st.why ? st.why.text.replace(/[.\s]+$/, '') : 'no rule confirms it, and it hasn’t been shown invalid');
+            if (!st.rule) return 'the ' + kindName(st) + ' from ' + list(st.premiseTexts) + ' isn’t settled';
             const bad = st.premiseTexts.map((t, j) => ({t, pv: verdict.premise(st, j)})).filter(x => !verdict.acceptable(x.pv));
             return 'the ' + kindName(st) + ' remains unsettled: ' + bad.map(x => q(x.t) + ' ' + trouble(x.pv)).join(', and ');
         };
@@ -28123,13 +28127,30 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         return '';
     }
 
+    // A rule's gloss in a line, for a valid step's tag (r27.247): up to its
+    // first ";" or " -- ", the cases after them left out; longer than about
+    // 110 letters, its first whole phrase; contraries and contradictories
+    // say what the pair is, not the list of pairs.
+    function claimShortGloss(rule) {
+        const name = String(rule && rule.name || ''), g = String(rule && rule.gloss || '').trim();
+        if (/^contraries\b/.test(name)) return 'nothing is both';
+        if (/^contradictories\b/.test(name)) return 'each is the denial of the other';
+        const cut = g.search(/;\s|\s--\s|\s\(and\s/);
+        let short = (cut >= 20 ? g.slice(0, cut) : g).trim();
+        if (short.length > 110) {
+            const balanced = t => (t.match(/\(/g) || []).length === (t.match(/\)/g) || []).length && (t.match(/"/g) || []).length % 2 === 0;
+            for (let at = short.indexOf(', ', 20); at > 0 && at <= 110; at = short.indexOf(', ', at + 1)) {
+                if (balanced(short.slice(0, at))) { short = short.slice(0, at); break; }
+            }
+        }
+        return short;
+    }
     function warrantStepExplanation(step, verdict) {
         if(step.circular||step.missingPremises)return step.circular?'Circular: this argument depends on its own conclusion.':'Some premises are missing: restore them, or edit the argument.';
         if(['explosion','contradiction-introduction'].includes(step.rule?.id))return 'These premises contradict one another, so the argument can’t establish its conclusion.';
         const text = claimAsWritten(claimShowWords(step.warrantTarget.inner.src || claimShowForm(step.warrantTarget.inner)), step.conclusionText);
         const intro = 'This step is about the quoted argument that concludes “' + text + '”. ';
-        if (step.counterexample) return intro + counterexampleExplanation(step) + ' An invalid argument can’t answer the challenge.';
-        if (claimStepInvalid(step)) return intro + step.why.text + ' An invalid argument can’t answer the challenge.';
+        if (step.counterexample || claimStepInvalid(step)) return intro + 'An invalid argument can’t answer the challenge.';
         if (!step.rule) return intro + 'The step isn’t confirmed. That doesn’t make the argument invalid, or the challenge successful.';
         const survives = step.premiseTexts.every((_, j) => verdict.acceptable(verdict.premise(step, j)));
         return intro + 'It follows by ' + step.rule.name + '. ' + (survives
@@ -36324,13 +36345,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const flagged = said.map(claimInferenceFlag).find(Boolean);
         if (flagged) { showHintToast(flagged.message, true); return null; }
         let found = deriveConclusion(said);
-        if (found && spaces.length) {
-            showHintToast('Without the extra space, these premises would give “' + found.text + '” by ' + found.rule.name + ', but ' + claimNearMissNotes([], spaces) + '.', true);
-            return null;
-        }
+        // As written, with an extra space or a typo, nothing follows; what
+        // would follow without it is not said (r27.247).
         const typo = said.map(t => ({ t, slip: claimTextSlips(t) })).find(x => x.slip);
-        if (found && typo) {
-            showHintToast('Without the typo, these premises would give “' + found.text + '” by ' + found.rule.name + ', but “' + typo.t + '” has one: ' + typo.slip.message + '.', true);
+        if (found && (spaces.length || typo)) {
+            showHintToast(texts.length > 1 ? 'These premises don’t derive anything obvious: no one rule takes all of them to a conclusion.' : 'This premise doesn’t derive anything obvious on its own.', true);
             return null;
         }
         if (!found) {
@@ -36338,14 +36357,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             // "washes" too): say so, not that nothing follows.
             const asks = said.map(t => ({ t, n: parseClaimFull(t).notes.find(n => n.kind === 'ambiguous' && (n.always || n.shared)) })).find(x => x.n);
             if (asks) {
-                showHintToast('“' + stripClaimMarkup(asks.t) + '” can be read more than one way: ' + claimRecase(asks.n.message, asks.t).replace(/[.:]\s*$/, '') +
-                    '. Write it so that it says one of them, then derive.', true);
+                showHintToast('“' + stripClaimMarkup(asks.t) + '” can be read more than one way: ' + claimRecase(asks.n.message, asks.t).replace(/[.:]\s*$/, '') + '.', true);
                 return null;
             }
-            const near = deriveNearMiss(said);
-            showHintToast(near
-                ? 'Spelled the same way each time, these premises would give “' + near.text + '” by ' + near.rule.name + ', but ' + claimNearMissNotes(near.pairs, spaces) + '.'
-                : texts.length > 1
+            showHintToast(texts.length > 1
                     ? 'These premises don’t derive anything obvious: no one rule takes all of them to a conclusion.'
                     : 'This premise doesn’t derive anything obvious on its own.', true);
             return null;
@@ -36428,31 +36443,23 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             tag.dataset.sig = claimStepSignature(step);
             if (focusedStepIds && focusedStepIds.has(step.childId)) tag.classList.add('tag-hl');
             tag.textContent = claimTypeQuotes(deductiveStepTagText(step));
-            tag.title = (step.rule
-                ? (step.rule.id === 'argued-below' && step.why ? step.why.text : 'Valid by ' + step.rule.name + ': ' + step.rule.gloss + '.' + (n => n ? ' ' + n : '')(claimStepReadNotes(step)))
-                : step.moot || step.nearMiss || step.ambiguous || step.inference || step.bare || step.bareChallenge || step.restates ? step.why.text
-                : step.counterexample ? counterexampleExplanation(step)
-                : step.why && step.why.fallacy ? step.why.text
-                : (step.attack
-                    ? 'These premises do not derive the denial of the box they object to by any rule this check knows. That is the limit of the check, not a verdict: the objection may still be a good one.'
-                    : 'These premises do not derive the box they support by any rule this check knows. That is the limit of the check, not a verdict: the step may still be a good argument.')
-                  + (step.why ? ' ' + step.why.text : ''))
-                + ' Click for every step.';
+            // The tag says the verdict; its tip, only a valid step's rule in a
+            // line, and what a click does (r27.247; the user: "I think we
+            // should remove it" -- the sentences, suggestions and reasons a
+            // step had shown).
+            tag.title = step.rule ? (step.rule.id === 'argued-below' && step.why ? step.why.text + ' ' : 'Valid by ' + step.rule.name + ': ' + claimShortGloss(step.rule) + '. ') + 'Click for every step.'
+                : step.ambiguous && step.why && (step.why.ambiguous || []).some(a => a.readings && a.readings.length) ? (claimAskedKind(step) === 'typo' ? 'Click to fix the box.' : 'Click to choose a reading.')
+                : 'Click for every step.';
             if (step.warrantTarget) tag.title = warrantStepExplanation(step, warrantVerdict) + ' Click for every step.';
             // A tag is not a handle: pressing it opens the list, it does not
             // start a drag of the group under it.
             ['pointerdown', 'mousedown', 'touchstart'].forEach(type => tag.addEventListener(type, e => e.stopPropagation()));
-            if (step.ambiguous && !step.rule && step.why && (step.why.ambiguous || []).some(a => a.readings && a.readings.length))
-                tag.title = tag.title.replace(/ Click for every step\.$/, claimAskedKind(step) === 'typo' ? ' Click to fix the box.' : ' Click to choose a reading.');
-            // Where the Logic panel's switch works: in Review mode too, not on
-            // a map opened with a view-only link (r27.148).
-            const sw = !step.ambiguous && !collabReadOnly() ? claimStepSwitch(step) : null;
-            if (sw) tag.title = tag.title.replace(/ Click for every step\.$/, ' Click to switch on ' + sw.name + '.');
+            // No switch named or offered: switching a rule on to make a step
+            // follow is the student's to think of (r27.247).
             tag.title = claimTypeQuotes(tag.title);
             tag.addEventListener('click', e => {
                 e.stopPropagation();
                 if (step.ambiguous && !step.rule && openReadingChooser(step, tag)) return;
-                if (!step.ambiguous && openSwitchChooser(step, tag)) return;
                 openDeductiveCheck(step.childId);
             });
             group.appendChild(tag);
@@ -37192,13 +37199,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 : step.nearMiss ? (step.spacingOnly ? 'typo?' : 'spelled differently')
                 : step.ambiguous ? (claimAskedKind(step) === 'typo' ? 'typo?' : claimAskedKind(step)) : step.counterexample ? 'invalid (counterexample)'
                 : step.why && step.why.fallacy ? step.why.fallacy.tag : 'not recognized')));
-            row.title = step.rule
-                ? (step.rule.id === 'argued-below' && step.why ? step.why.text : 'Valid by ' + step.rule.name + ' — ' + step.rule.gloss + (n => n ? '. ' + n : '')(claimStepReadNotes(step)))
-                : step.inference ? step.inference.message
-                : step.moot || step.bare || step.bareChallenge || step.restates ? step.why.text
-                : step.counterexample ? counterexampleExplanation(step)
-                : step.why && step.why.fallacy ? step.why.text
-                : 'This check knows no rule that takes these premises to this conclusion. Clarification or intermediate steps are needed; invalidity has not been established.';
+            row.title = !step.rule ? '' : step.rule.id === 'argued-below' && step.why ? step.why.text : 'Valid by ' + step.rule.name + ' — ' + claimShortGloss(step.rule);
             row.title = claimTypeQuotes(row.title);
             const claims = document.createElement('div');
             claims.className = 'logic-claims';
@@ -37232,24 +37233,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 claims.appendChild(assessment);
                 row.title = assessment.textContent;
             }
-            if (step.why) {
-                const why = document.createElement('span');
-                why.className = 'logic-why';
-                why.textContent = claimTypeQuotes(step.why.text);
-                claims.appendChild(why);
-                // The switch it names, switched on from here (r27.144), in
-                // Review mode too (r27.148).
-                const sw = !step.ambiguous && !collabReadOnly() ? claimStepSwitch(step) : null;
-                if (sw) {
-                    const on = document.createElement('button');
-                    on.type = 'button';
-                    on.className = 'logic-switch-on';
-                    on.textContent = 'Switch on';
-                    on.title = 'Switch on ' + sw.name + ' for this map';
-                    on.addEventListener('click', e => { e.stopPropagation(); switchLogicRules(sw.ids, true); renderDeductiveCheck(); });
-                    why.appendChild(on);
-                }
-            }
+            // No sentence under a step, and no switch offered (r27.247).
             row.appendChild(rule);
             row.appendChild(claims);
             body.appendChild(row);

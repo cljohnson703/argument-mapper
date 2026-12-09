@@ -524,9 +524,8 @@ const MAP = [
         ok(/\bcertified\b/.test(tag('A').cls || '') && tag('A').text === '✓ modus ponens' &&
            /\bcertified\b/.test(tag('D').cls || '') && tag('D').text === '✓ modus ponens',
             'a certified step is tagged with its rule', J([tag('A'), tag('D')]));
-        ok(/\buncertified\b/.test(tag('B').cls || '') && tag('B').text === '? not recognized' &&
-           /limit of the check, not a verdict/.test(tag('B').title || '') && /denial of the box they object to/.test(tag('C').title || ''),
-            'an uncertified one says it does not derive, and its tooltip says that is not a verdict', J([tag('B'), tag('C')]));
+        ok(/\buncertified\b/.test(tag('B').cls || '') && tag('B').text === '? not recognized' && tag('B').title === 'Click for every step.' && tag('C').title === 'Click for every step.',
+            'an uncertified one is tagged "? not recognized", its tip saying only what a click does (r27.247; it had said that is not a verdict)', J([tag('B'), tag('C')]));
         ok(live.rerendered === 7 && live.unchanged === true, 'the tags come back on every render, and change nothing in the map', J(live));
         ok(live.off && live.off.active === false && live.off.tags === 0, 'K again turns it off', J(live.off));
 

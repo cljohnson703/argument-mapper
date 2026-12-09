@@ -1218,14 +1218,14 @@ function reportCorpus(name, res) {
         const A = d.tags && d.tags.A, B = d.tags && d.tags.B, C = d.tags && d.tags.C;
         ok(A && A.text === '? ambiguous' && /\bambiguous\b/.test(A.cls), 'a step on a scope ambiguity is tagged "? ambiguous"', J(A));
         // r27.166: the readings, not the one the step would follow on.
-        ok(A && A.title === 'Did you mean “No ravens are white” or “Not all ravens are white”? Click to choose a reading.',
-            'its tooltip asks which reading is meant -- not which the step would follow on', A && A.title);
+        ok(A && A.title === 'Click to choose a reading.',
+            'its tooltip says that a click chooses a reading, the question in the chooser (r27.247; the tip had asked it)', A && A.title);
         ok(B && B.text === '? not recognized' && !/ambiguous/.test(B.title), 'an unrecognized step is not silently declared invalid', J(B));
-        ok(C && C.text === '? not recognized' && /“Most ravens are not white”: the checker reads “every”, “some” and “no”, not “most”/.test(C.title),
-            'an unread sentence ("most") is named in the tooltip of a step that does not derive, in curly quotes (r27.217)', C && C.title);
+        ok(C && C.text === '? not recognized' && C.title === 'Click for every step.',
+            'a step on an unread sentence ("most") is tagged "? not recognized", and its tip says nothing more (r27.247; it had named the sentence)', C && C.title);
         const rowA = (d.rows || []).find(r => r.step === 'A');
-        ok(rowA && /\bambiguous\b/.test(rowA.cls) && rowA.mark === '?' && /ambiguous/.test(rowA.rule) && rowA.why === 'Did you mean “No ravens are white” or “Not all ravens are white”?',
-            'in the list its row is marked "?", with the explanation under it', J(rowA));
+        ok(rowA && /\bambiguous\b/.test(rowA.cls) && rowA.mark === '?' && /ambiguous/.test(rowA.rule) && !rowA.why,
+            'in the list its row is marked "?", with no sentence under it (r27.247)', J(rowA));
         ok(/0 of 3 steps certified · 1 ambiguous/.test(d.summary || ''), 'and the summary counts the ambiguous steps', d.summary);
     } catch (e) { ok(false, 'the section ran to the end', e.message); }
 
@@ -1303,10 +1303,9 @@ function reportCorpus(name, res) {
         });`);
         // r27.53 (the user, 2026-09-28): "maybe keep extra spaces under an '✗ typo?' tag";
         // the tag offers the fix, and says what the fixed box gives.
-        ok(Array.isArray(spaced) && spaced[0] && spaced[0].text === '✗ typo?' &&
-           /has a typo: two spaces after “ground”/.test(spaced[0].title) && /the step follows by modus ponens\. Click to fix the box\.$/.test(spaced[0].title) &&
-           spaced[1] && spaced[1].text === '✗ typo?' && /has a typo: two spaces after “If”/.test(spaced[1].title),
-            'an extra space anywhere in a step -- between two logic words too -- holds it back, tagged "✗ typo?", with its fix', J(spaced));
+        ok(Array.isArray(spaced) && spaced[0] && spaced[0].text === '✗ typo?' && spaced[0].title === 'Click to fix the box.' &&
+           spaced[1] && spaced[1].text === '✗ typo?' && spaced[1].title === 'Click to fix the box.',
+            'an extra space anywhere in a step -- between two logic words too -- holds it back, tagged "✗ typo?", a click fixing the box; what the fixed box gives is not said (r27.247)', J(spaced));
         ok(spaced[2] && spaced[2].text === '✓ modus ponens', 'spaces at the end of a box are nothing', J(spaced[2]));
         ok(quant && quant.rule === 'universal modus ponens' && /“Raven” and “raven” differ in capital letters/.test(quant.text),
             'so is a quantifier whose words are spelled otherwise in its case', J(quant));
@@ -1332,12 +1331,12 @@ function reportCorpus(name, res) {
             toggleDeductiveLive();
             return { tags: tags, list: list, summary: summary };`);
         const A = map.tags && map.tags.A, B = map.tags && map.tags.B;
-        ok(A && A.text === '✗ spelled differently' && /\buncertified\b/.test(A.cls) && /Spelled the same way each time, the premises would give “Caesar won” by modus ponens, but “republic” and “Republic” differ in capital letters/.test(A.title),
-            'on the map its tag says "✗ spelled differently", and hovering it says what differs, the words in double quotes (r27.217: single at the top until then)', J(A));
+        ok(A && A.text === '✗ spelled differently' && /\buncertified\b/.test(A.cls) && A.title === 'Click for every step.',
+            'on the map its tag says "✗ spelled differently", and hovering it says nothing more (r27.247; it had said what the premises would give spelled alike)', J(A));
         ok(B && B.text === '✓ modus ponens', 'spelled alike, the same step is certified', J(B));
-        ok(map.list && /near-miss/.test(map.list.cls) && map.list.mark === '≠' && /spelled differently/.test(map.list.rule) && /differ in capital letters/.test(map.list.why || '') &&
+        ok(map.list && /near-miss/.test(map.list.cls) && map.list.mark === '≠' && /spelled differently/.test(map.list.rule) && !map.list.why &&
            /1 of 2 steps certified · 1 spelled differently/.test(map.summary || ''),
-            'in the list its row is marked ≠ with the explanation, and the summary counts it', J(map));
+            'in the list its row is marked ≠, with no sentence, and the summary counts it (r27.247)', J(map));
 
         const toast = T(W, `
             window.__hints = []; var realHint = showHintToast; showHintToast = function (t, force) { window.__hints.push(t); return true; };
@@ -1346,9 +1345,8 @@ function reportCorpus(name, res) {
             toggleStepChecks(['G']);
             showHintToast = realHint;
             return { trees: state.trees.length, top: state.trees[0].id, hint: window.__hints.slice(-1)[0] };`);
-        ok(toast && toast.trees === 1 && toast.top === 'G' &&
-           /Spelled the same way each time, these premises would give “Caesar won” by modus ponens, but “republic” and “Republic” differ in capital letters/.test(toast.hint || ''),
-            'Derive Parent adds nothing for a near miss, and says what it would give and what to respell', J(toast));
+        ok(toast && toast.trees === 1 && toast.top === 'G' && toast.hint === 'These premises don’t derive anything obvious: no one rule takes all of them to a conclusion.',
+            'Derive Parent adds nothing for a near miss, and says only that nothing follows (r27.247; it had said what would, respelled)', J(toast));
         const spacedToast = T(W, `
             window.__hints = []; var realHint = showHintToast; showHintToast = function (t, force) { window.__hints.push(t); return true; };
             state.trees = [{ id: 'G', type: 'support', texts: ['If it rains, then the ground is wet', 'It  rains'], collapsed: [], x: 100, y: 100, freePosition: true, children: [] }];
@@ -1356,8 +1354,8 @@ function reportCorpus(name, res) {
             toggleStepChecks(['G']);
             showHintToast = realHint;
             return { trees: state.trees.length, hint: window.__hints.slice(-1)[0] };`);
-        ok(spacedToast && spacedToast.trees === 1 && /Without the extra space, these premises would give “The ground is wet” by modus ponens, but “It {2}rains” has an extra space/.test(spacedToast.hint || ''),
-            'Derive Parent points out an extra space too, and adds nothing', J(spacedToast));
+        ok(spacedToast && spacedToast.trees === 1 && spacedToast.hint === 'These premises don’t derive anything obvious: no one rule takes all of them to a conclusion.',
+            'with an extra space, Derive Parent adds nothing, and says only that nothing follows as written (r27.247)', J(spacedToast));
         const kept = T(W, `var d = deriveConclusion(['If God exists, then the Republic is safe', 'The Republic is not safe']); return d && d.text;`);
         ok(kept === 'God does not exist', 'a derived conclusion keeps the premises’ capitals', J(kept));
     } catch (e) { ok(false, 'the section ran to the end', e.message); }
