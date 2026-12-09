@@ -977,7 +977,7 @@ try {
         // r27.166: "if Mary knew everything now, ..." does not read back as the
         // present, so there is no second reading to offer: the box is said to
         // be ambiguous, "had known" named.
-        ok(past[0] === '? ambiguous' && /is ambiguous: "Mary knew everything" after "if", with "would", is read as the present \("Mary knew everything now"\); it may mean the past \("Mary had known everything"\)\./.test(past[1]) &&
+        ok(past[0] === '? ambiguous “Mary knew everything”' && /is ambiguous: "Mary knew everything" after "if", with "would", is read as the present \("Mary knew everything now"\); it may mean the past \("Mary had known everything"\)\./.test(past[1]) &&
             !/Read as|follows by/.test(past[1]),
             '"if she knew", with "would", is the present; the past may be meant, "had known" named -- and not said to give the step', J(past));
         // The user's Mary steps, in their words.

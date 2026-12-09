@@ -136,7 +136,7 @@ console.log('\n-- 2. variables --');
     // ... notified only when two valid disambiguations are available"):
     // '"x" names one thing' is no sentence to write in, so there is nothing
     // to choose between: the box is said to be ambiguous, and how.
-    ok(bare.tag === '? ambiguous' && !bare.rows.length && bare.follows &&
+    ok(bare.tag === '? ambiguous “x”' && !bare.rows.length && bare.follows &&
         bare.why === '“If x is a man, then x is mortal.” is ambiguous: "x" may stand for anything ("for any x") or name one thing.',
         'with no "for any x": said to be ambiguous, "for any x" named -- no reading to choose, "x names one thing" being no sentence', J(bare));
     ok(refused(['If x is a man, then x is mortal.', 'Socrates is mortal.'], 'Socrates is a man.') && refused(['x is a man.'], 'Socrates is a man.') &&

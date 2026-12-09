@@ -4,6 +4,25 @@ The current package uses classical inference rules plus the map's rules for obje
 
 ## September 2026 audit
 
+### December 9: a "? ambiguous" tag with no question names its word (r27.248)
+
+The user:
+* Of a "? ambiguous" tag with no question behind it: "a", name the word in the tag: "? ambiguous “can”", "? ambiguous “good”".
+* Go live with r27.247: "a" (done).
+
+Changes:
+* Where the check finds a box ambiguous but has no reading to offer, its step's tag names the word or phrase it is about: "Bob can swim, and Mary can too" gives "? ambiguous “can”", "Poe is a good pianist" "? ambiguous “good”", "We should adopt a dog" "? ambiguous “should”". It had said "? ambiguous", the sentence that said what was ambiguous having gone with r27.247. So too in the list of every step.
+* The word is the one the check's note is about: the quoted words that open it ("“can” may say …"), the adjective of "a good pianist", "every raven" after a verb.
+* A tag whose click opens a question says "? ambiguous", as before: the question says what it is about.
+
+Tests:
+* New in syntax-r27-test.js, which has 331 checks: the tag and the list naming "can", "good" and "should"; "every raven" after "will", where the note does not open with it; a tag with a question as before.
+* Changed to the tags as they now are: reading-r27-chooser-test.js ("? ambiguous “can”", "? ambiguous “good”"), logic-r27-english-test.js ("? ambiguous “any raven”"), locutions-r27-test.js ("? ambiguous “x”") and logic-r27-basis-test.js ("? ambiguous “Mary knew everything”").
+* Take-one-out: each of the 8 changes is caught by syntax-r27-test.js.
+* No sentence in the corpus reads differently (0 of 3426), with Semantic mode set to "Never ask" or to "Ask where a step turns on it".
+* Not run here: the student corpus, the fallacy corpus, the soundness sweep and the highlighter audit (dev-tools/ is not in this checkout).
+* All 92 suites pass, and so does the public build's smoke test.
+
 ### December 9: a step's tag says the verdict, and no more (r27.247)
 
 The user:

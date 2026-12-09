@@ -2421,6 +2421,26 @@ console.log('\n-- r27.247: a step\'s tag says the verdict, a valid step\'s rule 
         'Derive names a box that can be read more than one way, and tells nothing to do (it had said "Write it so that it says one of them, then derive")', derived);
 }
 
+console.log('\n-- r27.248: a "? ambiguous" tag with no question names its word --');
+{
+    // The user, of a "? ambiguous" tag with no question behind it: "a" -- "? ambiguous “can”".
+    const tag = (ps, c) => ev(`state.logic = { base: 'standard', rules: {} }; claimRulesCache = null; deductiveCache.clear();
+        state.trees = [{ id: 'M', type: 'contention', texts: [${J(c)}], collapsed: [], x: 0, y: 0, children: [{ id: 'A', type: 'support', texts: ${J(ps)}, collapsed: [], children: [] }] }];
+        ensureCollabFields(state); deductiveLive = true; render();
+        var t = document.querySelector('.derivation-tag[data-step="A"]'); openDeductiveCheck('A');
+        var row = document.querySelector('#logic-modal-body .logic-step[data-step="A"] .logic-rule'), out = [t && t.textContent.trim(), row ? row.textContent : null];
+        document.getElementById('logic-modal-backdrop').classList.remove('open');
+        state.logic = { base: 'standard', rules: { semantic: true } }; claimRulesCache = null; deductiveCache.clear(); return out;`);
+    const named = [tag(['Bob can swim, and Mary can too.'], 'Bob is weak.'), tag(['Poe is a good pianist.'], 'Poe is good.'), tag(['Dogs are good company.'], 'We should adopt a dog.')];
+    ok(J(named) === J([['? ambiguous “can”', '?ambiguous “can”'], ['? ambiguous “good”', '?ambiguous “good”'], ['? ambiguous “should”', '?ambiguous “should”']]),
+        'a step ambiguous with no reading to offer: its tag names the word, on the map and in the list of steps -- "can", the adjective of "a good pianist", "should" (it had said "? ambiguous")', J(named));
+    const every = tag(['Bob will love every raven.', 'Poe is a raven.'], 'Bob will love Poe.');
+    ok(J(every) === J(['? ambiguous “every raven”', '?ambiguous “every raven”']),
+        'so "every raven" after "will", where the note does not open with it ("after “will”, “every raven” may say ...")', J(every));
+    const asks = tag(['Ravens eat worms and fish.'], 'Ravens fish.');
+    ok(J(asks) === J(['? ambiguous', '?ambiguous']), 'a tag whose click opens a question is as before: "? ambiguous"', J(asks));
+}
+
 ok(!errors.length, 'no JSDOM script errors', errors.slice(0, 3).join(' | '));
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

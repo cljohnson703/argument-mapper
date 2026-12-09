@@ -2993,7 +2993,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // Build marker so you can verify which version is actually loaded:
     //   in the console, `__argmap.build`  (or just check that
     //   `typeof __argmap.parseSel === 'function'` -- the old build has neither).
-    const APP_BUILD = '2026-12-09 r27.247';
+    const APP_BUILD = '2026-12-09 r27.248';
     // How long a display name stays reserved after its holder's last
     // activity. Sign-out releases it immediately; this only governs holders
     // who vanish (closed incognito windows, crashed browsers, ghosts).
@@ -12965,7 +12965,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 : why === 'bearer' ? it + ' is ' + one + ', but need not be ' + adj + ' in the sense in which a claim is'
                 : why === 'nonpredicative' ? it + ' is ' + one + ', but "' + adj + '" need not be true of it by itself'
                 : it + ' is ' + one + ', but need not be ' + adj + ', only ' + adj + ' for ' + one;
-            Object.assign(result, { forced: '=' + forced, label: an(forced), message });
+            Object.assign(result, { forced: '=' + forced, label: an(forced), message, word: adj });
         }
         return result;
     }
@@ -13047,7 +13047,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         // "The black raven" is a description: said whole, not split.
         if (/^the\s/.test(raw) && a) return '=the ' + term;
         if (a && a.forced) {
-            const alt = claimAmbiguous(a.message, [{ label: a.label, build: () => a.forced }], false);
+            const alt = claimAmbiguous(a.message, [{ label: a.label, build: () => a.forced }], false, { word: a.word });
             if (alt) return alt;
         }
         return '=' + term;
@@ -13842,7 +13842,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (!negated) {
             const reading = claimObjectReading(prop);
             if (reading) {
-                const alt = claimAmbiguous(reading.message, [{ label: reading.label, build: () => reading.marked }], false);
+                const alt = claimAmbiguous(reading.message, [{ label: reading.label, build: () => reading.marked }], false, { word: reading.word });
                 if (alt) return alt;
             }
         }
@@ -22031,7 +22031,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             : prop.charAt(0) === '~' && first === 'have' ? '"every ' + kind + '" after "has" may be those there were, not those there are now'
             : before === 'of' ? '"of every ' + kind + '" may be each one\'s own, or one for them all'
             : '"every ' + kind + '" may be about each ' + kind + ' there is, or about ' + claimPluralPhrase(kind) + ' as such, under a description';
-        return { marked, message: why, label: before === 'of' ? 'each ' + kind + '\'s own' : 'of each ' + kind + ' there is' };
+        return { marked, message: why, label: before === 'of' ? 'each ' + kind + '\'s own' : 'of each ' + kind + ' there is', word: lower[q] === 'every' ? 'every ' + kind : lower[q] };
     }
     const CLAIM_OBJECT_AFTER = /^(?:that|who|whom|which|whose|but|except|save|besides|other|else|apart|excluding|'s)$/;
     const CLAIM_OBJECT_APPROXIMATE = /^(?:almost|nearly|practically|virtually|hardly|roughly|about|just|only|even)$/;
@@ -26381,6 +26381,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // than where to switch Semantic mode on: "a, I think?"). Each way: the
     // words of each box it re-reads, and its rule; "read" where the words do
     // not read back, said as the check reads them.
+    // The word or phrase a question is about, for a tag with no question to
+    // offer (r27.248): the note's own, or the quoted words that open its
+    // message ("“can” may say ..."); none past 30 letters.
+    function claimAmbiguityWord(note) {
+        const own = note && note.word ? String(note.word) : null;
+        const m = /^\s*["“]([^"”]+)["”]/.exec(String(note && note.message || ''));
+        const word = own || (m ? m[1] : null);
+        return word && word.length <= 30 ? word : null;
+    }
     function claimHintWays(text, note, derives, denials) {
         const entry = { text, message: note.message, readings: note.readings, site: note.site, generic: !!note.generic, grouping: !!note.grouping, anyScope: !!note.anyScope,
             canScope: !!note.canScope, someScope: !!note.someScope, canDenied: !!note.canDenied, grammar: !!note.grammar, subject: note.subject || null, part: note.part || null,
@@ -26460,7 +26469,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             const entry = { text: texts[i], message: note.message, readings: note.readings, derives, site: note.site,
                 generic: !!note.generic, grouping: !!note.grouping, anyScope: !!note.anyScope, canScope: !!note.canScope, someScope: !!note.someScope, canDenied: !!note.canDenied, grammar: !!note.grammar, subject: note.subject || null, part: note.part || null,
                 canPlain: !!note.canPlain, canFrom: note.canFrom || null, canBe: note.canBe || null, modal: !!note.modal,
-                typo: !!note.typo, missing: !!note.missing, single: !!note.single, scope: !!note.scope };
+                typo: !!note.typo, missing: !!note.missing, single: !!note.single, scope: !!note.scope, word: claimAmbiguityWord(note) };
             // A question offers its readings in words the check reads back,
             // and asks only where there are two or more, each of them so
             // written (r27.166): a question without one of its readings would
@@ -36384,9 +36393,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             : asked.length && asked.every(a => a.generic && !a.anyScope && !a.canScope && !a.someScope && !a.grouping && !a.modal) ? 'generic' : 'ambiguous';
     }
     // Its tag: a typo or a missing referent is a fault ("✗"), the rest questions.
+    // "? ambiguous" with no question to offer names the word it is about
+    // (r27.248; the user, of a tag with nothing behind it: "a"): "? ambiguous
+    // “can”".
+    function claimAskedWord(step) {
+        const asked = (step.why && step.why.ambiguous) || [];
+        if (asked.some(a => a.readings && a.readings.length)) return null;
+        const hit = asked.find(a => a.word);
+        return hit ? hit.word : null;
+    }
     function claimAskedTag(step) {
-        const kind = claimAskedKind(step);
-        return kind === 'typo' ? '✗ typo?' : kind === 'no referent' ? '✗ no referent' : '? ' + kind;
+        const kind = claimAskedKind(step), word = kind === 'ambiguous' ? claimAskedWord(step) : null;
+        return kind === 'typo' ? '✗ typo?' : kind === 'no referent' ? '✗ no referent' : '? ' + kind + (word ? ' “' + word + '”' : '');
     }
     function deductiveStepTagText(step) {
         return step.rule ? '✓ ' + step.rule.name : step.moot ? (step.moot === 'object' ? '✗ nothing to object to' : '✗ nothing to rebut')
@@ -37197,7 +37215,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 : step.inference ? '“' + step.inference.word + '” in a box'
                 : step.bare ? 'bare denial' : step.bareChallenge ? 'bare challenge' : step.restates ? 'restates its box'
                 : step.nearMiss ? (step.spacingOnly ? 'typo?' : 'spelled differently')
-                : step.ambiguous ? (claimAskedKind(step) === 'typo' ? 'typo?' : claimAskedKind(step)) : step.counterexample ? 'invalid (counterexample)'
+                : step.ambiguous ? claimAskedTag(step).replace(/^[?✗] /, '') : step.counterexample ? 'invalid (counterexample)'
                 : step.why && step.why.fallacy ? step.why.fallacy.tag : 'not recognized')));
             row.title = !step.rule ? '' : step.rule.id === 'argued-below' && step.why ? step.why.text : 'Valid by ' + step.rule.name + ' — ' + claimShortGloss(step.rule);
             row.title = claimTypeQuotes(row.title);

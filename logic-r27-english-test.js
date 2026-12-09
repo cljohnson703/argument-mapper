@@ -940,7 +940,7 @@ function reportCorpus(name, res) {
             'answered in the box: "any machine" rewritten "every machine" or "some machine", neither marked', J(g.offered));
         ok(g.notBoth.rule === 'conjunctive syllogism', '"It is not the case both that A and that B" is "not both A and B" (it was read as about "it")', J(g.notBoth));
         ok(g.both.rule === 'conjunction elimination', '"both" holds its own "and": "Both we can\'t conclude that P and Q" is two claims (the that-clause had taken in "and Q")', J(g.both));
-        ok(g.on.belief.rule === null && g.on.belief.tag === '? ambiguous' && /"any raven" may mean every one or at least one/.test(g.on.belief.why),
+        ok(g.on.belief.rule === null && g.on.belief.tag === '? ambiguous “any raven”' && /"any raven" may mean every one or at least one/.test(g.on.belief.why),
             'in a condition, "believes that any raven is black" keeps its "any", and asks what it means where the step turns on it (it had been dropped)', J(g.belief));
         ok(g.beliefEvery.rule === 'modus ponens', 'said plainly, "Mary believes that any raven is black" is every raven: modus ponens, nothing asked', J(g.beliefEvery));
     } catch (e) { ok(false, 'the section ran to the end', e.message); }
@@ -1021,7 +1021,7 @@ function reportCorpus(name, res) {
             h.anyone.indexOf("A ? ambiguous | “If we can't conclude that anyone left, then we can't conclude that others think”: did you mean “If we can't conclude that everyone left, then we can't conclude that others think” or “If we can't conclude that someone left, then we can't conclude that others think”?") === 0,
             '"any" as an object, and "anyone", are asked about too', J([h.object, h.anyone]));
         ok(h.reason === 0, '"there is any reason": only "at least one" makes sense, so nothing is asked', h.reason);
-        ok(/\? ambiguous \|.*"any raven" may mean every one or at least one/.test(h.beliefObject), 'a belief keeps an object\'s "any" too, and asks about it where it matters', h.beliefObject);
+        ok(/\? ambiguous “any raven” \|.*"any raven" may mean every one or at least one/.test(h.beliefObject), 'a belief keeps an object\'s "any" too, and asks about it where it matters, the tag naming it (r27.248)', h.beliefObject);
     } catch (e) { ok(false, 'the section ran to the end', e.message); }
 
     /* ---------------- 2i. plain "can": possible, able, allowed ---------------- */
